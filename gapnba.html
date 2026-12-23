@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gap NBA"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0;font:14px -apple-system,system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Calcolatore gap NBA</title>
+<meta name="claude:search" content="Calcolatore per confrontare handicap, totale e quota vincente di una partita NBA con le statistiche di squadra (net rating, ORTG, DRTG, pace). Ha le tre partite NBA del 22 dicembre con infortuni, un righello che mostra il gap fra il mio calcolo e le linee del bookmaker, un calcolatore di multiple e una guida a cosa controllare per ogni mercato. Stile da app iPhone, chiaro e scuro.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: HIG su fondo pale-gray (tab bar con vetro sotto i 900px, sidebar sopra). Liste raggruppate e titoli grandi.
+   Dal sistema Open Design: tinte Apple web, bottoni a capsula, ease-out 200ms/140ms, accordion grid 0fr->1fr, accento usato solo su tab attiva e bottone primario.
+   Segno distintivo: il righello del gap, una scala in punti con le fasce rumore / da guardare / controlla. */
+:root {
+  color-scheme: light;
+  --bg: #f5f5f7; --bg-cell: #ffffff; --bg-elevated: #f5f5f7;
+  --label: #1d1d1f; --label-2: #6e6e73; --label-3: #8e8e93;
+  --separator: #d2d2d7;
+  --fill: rgba(120, 120, 128, 0.2); --fill-2: rgba(120, 120, 128, 0.12);
+  --accent-fill: #0071e3; --accent-text: #0066cc;
+  --good: #17702f; --warn: #a04100; --ph: #5c5c61;
+  --band-noise: rgba(120, 120, 128, 0.18); --band-look: rgba(26, 127, 55, 0.3); --band-check: rgba(160, 65, 0, 0.3);
+  --glass-bg: rgba(255, 255, 255, 0.6); --glass-border: rgba(255, 255, 255, 0.7); --glass-highlight: rgba(255, 255, 255, 0.8);
+  --radius-sm: 10px; --radius-md: 14px; --radius-lg: 22px; --radius-pill: 980px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, "Segoe UI", Roboto, Arial, sans-serif;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-in: 200ms; --dur-out: 140ms;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #000000; --bg-cell: #1c1c1e; --bg-elevated: #1c1c1e;
+    --label: #f5f5f7; --label-2: #a1a1a6; --label-3: #8e8e93;
+    --separator: #38383a;
+    --fill: rgba(120, 120, 128, 0.36); --fill-2: rgba(120, 120, 128, 0.24);
+    --accent-fill: #0071e3; --accent-text: #2997ff;
+    --good: #30d158; --warn: #ff9f0a; --ph: #a1a1a6;
+    --band-noise: rgba(120, 120, 128, 0.3); --band-look: rgba(48, 209, 88, 0.34); --band-check: rgba(255, 159, 10, 0.36);
+    --glass-bg: rgba(30, 30, 32, 0.6); --glass-border: rgba(255, 255, 255, 0.12); --glass-highlight: rgba(255, 255, 255, 0.12);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000; --bg-cell: #1c1c1e; --bg-elevated: #1c1c1e;
+  --label: #f5f5f7; --label-2: #a1a1a6; --label-3: #8e8e93;
+  --separator: #38383a;
+  --fill: rgba(120, 120, 128, 0.36); --fill-2: rgba(120, 120, 128, 0.24);
+  --accent-fill: #0071e3; --accent-text: #2997ff;
+  --good: #30d158; --warn: #ff9f0a; --ph: #a1a1a6;
+  --band-noise: rgba(120, 120, 128, 0.3); --band-look: rgba(48, 209, 88, 0.34); --band-check: rgba(255, 159, 10, 0.36);
+  --glass-bg: rgba(30, 30, 32, 0.6); --glass-border: rgba(255, 255, 255, 0.12); --glass-highlight: rgba(255, 255, 255, 0.12);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; font-size: 100%; }
+body {
+  margin: 0; font-family: var(--font); font-size: 1.0625rem; line-height: 1.4706;
+  color: var(--label); background: var(--bg);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p { margin: 0; }
+button, input, select { font-family: inherit; }
+[hidden] { display: none !important; }
+
+.t-title { font-size: 2.125rem; line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+.t-headline { font-size: 1.0625rem; line-height: 1.24; font-weight: 600; letter-spacing: -0.022em; }
+.t-sub { font-size: 0.9375rem; line-height: 1.33; letter-spacing: -0.016em; }
+.t-foot { font-size: 0.8125rem; line-height: 1.38; letter-spacing: -0.01em; }
+.t-2 { color: var(--label-2); }
+.num { font-variant-numeric: tabular-nums; }
+.vh { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.app { min-height: 100vh; min-height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); }
+.screen {
+  padding-top: var(--space-5);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 720px; margin: 0 auto;
+}
+.sidebar { display: none; }
+.panel { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.head { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-1) var(--space-3); }
+
+.tabbar {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-2));
+  transform: translateX(-50%); z-index: 20;
+  display: flex; gap: var(--space-1); padding: var(--space-1);
+  border-radius: 28px; width: min(92vw, 380px); justify-content: space-around;
+}
+.tab {
+  flex: 1; min-height: 52px; min-width: 44px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: none; border: 0; border-radius: 24px; color: var(--label-2);
+  font: 500 0.6875rem / 1 var(--font); cursor: pointer;
+  transition: background var(--dur-out) var(--ease), color var(--dur-out) var(--ease);
+}
+.tab svg, .sidebar-item svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.tab[aria-current="page"] { color: #ffffff; background: var(--accent-fill); transition-duration: var(--dur-in); }
+
+@media (min-width: 900px) {
+  .tabbar { display: none; }
+  .split { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+  .sidebar {
+    display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4);
+    position: sticky; top: 0; height: 100vh; border-radius: 0; border-right: 0.5px solid var(--separator);
+  }
+  .sidebar-title { padding: var(--space-3) var(--space-3) var(--space-4); }
+  .app { padding-bottom: 0; }
+}
+.sidebar-item {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm); background: none; border: 0; color: var(--label);
+  font: 400 1.0625rem / 1 var(--font); text-align: left; cursor: pointer;
+}
+.sidebar-item[aria-current="page"] { background: var(--accent-fill); color: #ffffff; font-weight: 600; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px; min-width: 44px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill);
+  font: 600 1.0625rem / 1 var(--font); cursor: pointer;
+  transition: transform var(--dur-out) var(--ease), opacity var(--dur-out) var(--ease);
+}
+.btn:active { transform: scale(0.97); opacity: 0.85; }
+.btn--prominent { background: var(--accent-fill); color: #ffffff; }
+.btn--plain { background: none; color: var(--label); font-weight: 500; padding: 0 var(--space-3); text-decoration: underline; text-underline-offset: 3px; }
+.btn--block { width: 100%; }
+:focus-visible { outline: 3px solid var(--accent-fill); outline-offset: 2px; border-radius: 6px; }
+
+.list-header { padding: var(--space-4) var(--space-4) var(--space-2); font-size: 0.8125rem; line-height: 1.38; color: var(--label-2); text-transform: uppercase; letter-spacing: 0.02em; }
+.list-footer { padding: var(--space-2) var(--space-4) 0; font-size: 0.8125rem; line-height: 1.38; color: var(--label-2); }
+.list { margin: 0; background: var(--bg-cell); border-radius: var(--radius-lg); overflow: hidden; }
+.row {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  min-height: 44px; padding: 11px var(--space-4); color: var(--label); background: none; border: 0;
+  font: inherit; text-align: left; width: 100%;
+}
+button.row { cursor: pointer; }
+.list > .row + .row::before, .list > .item + .item::before {
+  content: ""; position: absolute; top: 0; left: var(--space-4); right: 0; height: 0.5px; background: var(--separator);
+}
+.item { position: relative; }
+.row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.row-value { text-align: right; flex-shrink: 0; }
+.chev { color: var(--label-3); font-size: 1.25rem; line-height: 1; flex-shrink: 0; transition: transform var(--dur-out) var(--ease); }
+button[aria-expanded="true"] .chev { transform: rotate(90deg); transition-duration: var(--dur-in); }
+.field {
+  width: 112px; min-width: 0; text-align: right; border: 0; border-radius: var(--radius-sm);
+  background: var(--fill-2); color: var(--label); font: 400 1.0625rem / 1.2 var(--font); padding: 8px 10px; min-height: 36px;
+}
+select.field { width: auto; max-width: 58%; text-align-last: right; }
+.field::placeholder { color: var(--ph); opacity: 1; }
+.field[aria-invalid="true"] { outline: 2px solid var(--warn); outline-offset: 0; }
+.field-wide { width: 100%; min-height: 44px; text-align: left; padding: 0 var(--space-4); border-radius: var(--radius-md); }
+input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent-fill); flex-shrink: 0; }
+textarea.field-wide { height: auto; min-height: 120px; padding: var(--space-3) var(--space-4); resize: vertical; font: 400 1rem / 1.35 var(--font); }
+.actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; padding: var(--space-2) var(--space-4); }
+.range { width: 100%; accent-color: var(--label); min-height: 28px; }
+.msg { padding: var(--space-2) var(--space-4) 0; font-size: 0.8125rem; line-height: 1.38; color: var(--warn); }
+.card { background: var(--bg-cell); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+
+.tag {
+  display: inline-block; padding: 1px 9px; border-radius: var(--radius-pill); background: var(--fill-2);
+  font-size: 0.75rem; line-height: 1.5; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap;
+}
+.tag--look { color: var(--good); }
+.tag--check { color: var(--warn); }
+.tag--noise { color: var(--ph); }
+
+.collapsible { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur-out) var(--ease), opacity var(--dur-out) var(--ease); }
+.collapsible.open { grid-template-rows: 1fr; opacity: 1; transition-duration: var(--dur-in); }
+.collapsible > .inner { overflow: hidden; min-height: 0; }
+.inner-pad { padding: 0 0 var(--space-3); }
+.sub-header { padding: var(--space-3) var(--space-4) var(--space-1); font-size: 0.75rem; line-height: 1.3; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--label-2); }
+
+.gapblock { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.gap-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ruler { position: relative; height: 10px; border-radius: var(--radius-pill); margin: var(--space-2) 7px 0;
+  background: linear-gradient(90deg, var(--band-check) 0 25%, var(--band-look) 25% 37.5%, var(--band-noise) 37.5% 62.5%, var(--band-look) 62.5% 75%, var(--band-check) 75% 100%); }
+.ruler::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--label-3); }
+.ruler-dot { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--label); border: 3px solid var(--bg-cell); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: left var(--dur-in) var(--ease); }
+.ruler-labels { display: flex; justify-content: space-between; gap: var(--space-2); font-size: 0.75rem; line-height: 1.3; color: var(--label-2); }
+.ruler-labels span { min-width: 0; overflow-wrap: anywhere; }
+.ruler-labels .mid { flex-shrink: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: 0 var(--space-4); font-size: 0.75rem; color: var(--label-2); }
+.legend i { display: inline-block; width: 14px; height: 8px; border-radius: 4px; margin-right: 6px; vertical-align: 0; }
+
+.verdict { padding: var(--space-3) var(--space-4); background: var(--bg-cell); border-radius: var(--radius-md); font-weight: 600; letter-spacing: -0.022em; }
+.inj { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-4) var(--space-2); }
+.inj p { font-size: 0.9375rem; line-height: 1.33; }
+.inj b { font-weight: 600; }
+.stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.def { padding: 0 var(--space-4) var(--space-4); font-size: 0.9375rem; line-height: 1.4; display: flex; flex-direction: column; gap: var(--space-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .tabbar, .sidebar { background: var(--bg-elevated); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  :root:not([data-theme="dark"]) { --label-2: #515154; --separator: #86868b; }
+}
+/* ---------- Tendine e schede partita ---------- */
+.screen { --lift: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05); }
+summary { list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+summary::-webkit-details-marker { display: none; }
+summary:focus-visible, .gamehead:focus-visible, .seg button:focus-visible { outline: 3px solid var(--accent-fill); outline-offset: -3px; }
+summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; flex-shrink: 0; border: solid var(--label-3); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px,-2px); transition: transform var(--dur-out) var(--ease); }
+details[open] > summary::after { transform: rotate(225deg) translate(-2px,-2px); }
+.sec > summary { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-4) var(--space-3) var(--space-2) var(--space-1); font-size: 1.375rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+.sec-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+details[open] > .sec-body, details[open] > .fold-body { animation: drop var(--dur-in) var(--ease); }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+#tomorrow.list { background: none; border-radius: 0; overflow: visible; display: flex; flex-direction: column; gap: var(--space-3); }
+#tomorrow > .item::before { display: none; }
+#tomorrow > .item { background: var(--bg-cell); border-radius: 20px; overflow: hidden; box-shadow: var(--lift); transition: box-shadow var(--dur-in) var(--ease); }
+#tomorrow > .item:has(.gamehead[aria-expanded="true"]) { box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 14px 40px rgba(0,0,0,.12); }
+#tomorrow.enter > .item { animation: rise 260ms var(--ease) backwards; animation-delay: calc(var(--n) * 28ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.gamehead { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; padding: var(--space-4); border: 0; background: none; color: var(--label); font: inherit; text-align: left; cursor: pointer; }
+.gamehead:active { background: var(--fill-2); }
+.gametop { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); font-size: .8125rem; color: var(--label-2); }
+.chip { padding: 3px 10px; border-radius: var(--radius-pill); background: var(--fill-2); font-weight: 600; color: var(--label-2); white-space: nowrap; }
+.chip.is-pick { background: var(--good); color: var(--bg-cell); }
+.chip.is-wait { background: transparent; box-shadow: inset 0 0 0 1px var(--separator); }
+.teams { display: flex; align-items: center; gap: var(--space-3); }
+.matchup { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; min-width: 0; }
+.team { display: flex; align-items: center; gap: var(--space-3); font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.022em; }
+.badge { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: .6875rem; font-weight: 700; letter-spacing: .02em; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.team small { margin-left: auto; font-size: .75rem; font-weight: 500; color: var(--label-2); }
+.gamehead .chev { font-size: 1.5rem; }
+.numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.numbers span { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 12px; background: var(--fill-2); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; text-align: center; }
+.numbers i { font-style: normal; font-size: .6875rem; font-weight: 500; color: var(--label-2); }
+.fold { border-top: .5px solid var(--separator); }
+.fold > summary { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-4); font-weight: 600; letter-spacing: -0.022em; }
+.fold-body { padding-bottom: var(--space-3); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--fill-2); max-width: 100%; overflow-x: auto; }
+.seg button { border: 0; background: none; color: var(--label); font: 500 .875rem var(--font); min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill); cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--label); color: var(--bg-cell); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+#picks { background: #1d1d1f; color: #f5f5f7; border-radius: 20px; box-shadow: 0 14px 36px rgba(0,0,0,.18); --label: #f5f5f7; --label-2: #a1a1a6; --separator: #38383a; --bg-cell: #1d1d1f; --good: #6fdc8c; --warn: #ffb366; }
+#picks .row-value { font-size: 1.25rem; }
+@media (prefers-reduced-motion: reduce) { #tomorrow.enter > .item { animation-delay: 0ms; } }
+</style>
+
+<div class="app">
+  <div class="split">
+    <nav class="sidebar glass" aria-label="Sezioni">
+      <p class="sidebar-title t-headline">Gap NBA</p>
+      <button class="sidebar-item" data-go="domani" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Partite</button>
+      <button class="sidebar-item" data-go="calcolatore"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/></svg>Calcolatore</button>
+      <button class="sidebar-item" data-go="multipla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Multipla</button>
+      <button class="sidebar-item" data-go="strumenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Strumenti</button>
+      <button class="sidebar-item" data-go="guida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h10"/></svg>Guida</button>
+    </nav>
+
+    <main class="screen">
+      <!-- DOMANI -->
+      <section class="panel" id="s-domani" data-od-id="domani">
+        <div class="head">
+          <h1 class="t-title">Partite</h1>
+          <p class="t-sub t-2" id="dom-sub">Stanotte resta Warriors in casa contro i Mavericks. Poi le 15 partite di giovedì 24, dalle 01:00 italiane.</p>
+        </div>
+        <h2 class="list-header">Cosa giocherei stasera</h2>
+        <div class="list" id="picks" aria-live="polite"></div>
+        <p class="list-footer" id="picks-note"></p>
+        <div class="card" data-od-id="avviso">
+          <p class="t-headline">Prima di fidarti dei numeri</p>
+          <p class="t-sub">Il modello usa le medie di tutta la stagione e non sa chi manca. Gli infortuni sono del 22 dicembre (Covers e Hoopsnightly): ricontrollali prima di giocare. Le linee di giovedì mancano: scrivile a mano dentro ogni partita.</p>
+        </div>
+        <div class="card" id="imp" data-od-id="importa" hidden>
+          <p class="t-headline">Aggiorna da screenshot</p>
+          <p class="t-sub">Fai lo screenshot della pagina NBA di bet365 e caricalo qui. Claude legge partite, handicap, totali e quote e compila tutto da solo. Fino a 4 immagini insieme. Se ne carichi altre dopo, si aggiungono.</p>
+          <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;padding-top:var(--space-3)">
+            <button type="button" class="btn btn--prominent" id="imp-btn">Carica screenshot</button>
+            <button type="button" class="btn btn--plain" id="imp-reset">Torna alle partite iniziali</button>
+          </div>
+          <input type="file" id="imp-file" accept="image/*" multiple hidden>
+          <p class="t-sub t-2" id="imp-msg" role="status" aria-live="polite" style="padding-top:var(--space-2)"></p>
+        </div>
+        <h2 class="list-header">Il tuo bankroll</h2>
+        <div class="list"><label class="row"><span>Soldi messi da parte per scommettere, in euro</span><input class="field num bank" type="text" id="bank-d" inputmode="decimal" autocomplete="off" placeholder="es. 100"></label></div>
+        <p class="list-footer">La puntata consigliata esce sotto ogni quota: mai oltre il 2%, e niente se il gap è sospetto.</p>
+        <h2 class="list-header">Mio calcolo e linee bet365</h2>
+        <div class="toolbar"><div class="seg" id="filters" role="group" aria-label="Filtra le partite"></div><button type="button" class="btn btn--plain" id="closeall">Chiudi tutte</button></div>
+        <div class="list" id="tomorrow"></div>
+        <p class="list-footer" id="nomatch" hidden>Nessuna partita con questo filtro. Senza quote non esce nessuna giocata: scrivile dentro la partita.</p>
+        <p class="list-footer">Le linee vengono dal tuo screenshot bet365. Se cambiano, caricane uno nuovo o correggi i campi a mano: il righello si aggiorna subito.</p>
+        <div class="legend" aria-hidden="false">
+          <span><i style="background:var(--band-noise)"></i>Rumore, sotto 2</span>
+          <span><i style="background:var(--band-look)"></i>Da guardare, 2-4</span>
+          <span><i style="background:var(--band-check)"></i>Controlla, sopra 4</span>
+        </div>
+
+        <h2 class="list-header" id="saved-head">Le tue partite</h2>
+        <div id="saved"></div>
+      </section>
+
+      <!-- CALCOLATORE -->
+      <section class="panel" id="s-calcolatore" data-od-id="calcolatore" hidden>
+        <div class="head">
+          <h1 class="t-title">Calcolatore</h1>
+          <p class="t-sub t-2">Una partita qualsiasi, con le linee e le quote che vedi su bet365.</p>
+        </div>
+        <h2 class="list-header">Partita</h2>
+        <div class="list">
+          <label class="row"><span>Ospite</span><select class="field" id="c-away"></select></label>
+          <label class="row"><span>Casa</span><select class="field" id="c-home"></select></label>
+        </div>
+        <h2 class="list-header">Il tuo bankroll</h2>
+        <div class="list"><label class="row"><span>Soldi messi da parte per scommettere, in euro</span><input class="field num bank" type="text" id="bank-c" inputmode="decimal" autocomplete="off" placeholder="es. 100"></label></div>
+        <p class="list-footer">La puntata consigliata esce sotto ogni quota: mai oltre il 2%, e niente se il gap è sospetto.</p>
+        <h2 class="list-header">Riposo: ha giocato anche ieri?</h2>
+        <div class="list">
+          <label class="row"><span>Ospite, seconda sera di fila</span><input type="checkbox" id="c-b2ba"></label>
+          <label class="row"><span>Casa, seconda sera di fila</span><input type="checkbox" id="c-b2bh"></label>
+        </div>
+        <h2 class="list-header">Handicap</h2>
+        <div class="list" data-group="c-h">
+          <label class="row"><span>Linea della squadra di casa</span><input class="field num" type="text" id="c-hl" inputmode="decimal" autocomplete="off" placeholder="−1.5" data-kind="line" data-name="Linea handicap"></label>
+          <label class="row"><span>Quota casa</span><input class="field num" type="text" id="c-hoh" inputmode="decimal" autocomplete="off" placeholder="1.90" data-kind="odds" data-name="Quota handicap casa"></label>
+          <label class="row"><span>Quota ospite</span><input class="field num" type="text" id="c-hoa" inputmode="decimal" autocomplete="off" placeholder="1.90" data-kind="odds" data-name="Quota handicap ospite"></label>
+        </div>
+        <p class="msg" id="c-h-msg" role="alert" hidden></p>
+        <p class="list-footer">Come la vedi su bet365: il segno meno è la favorita. Cavs −1.5 in casa si scrive −1.5.</p>
+        <h2 class="list-header">Totale punti</h2>
+        <div class="list" data-group="c-t">
+          <label class="row"><span>Linea</span><input class="field num" type="text" id="c-tl" inputmode="decimal" autocomplete="off" placeholder="219.5" data-kind="line" data-name="Linea totale"></label>
+          <label class="row"><span>Quota Over</span><input class="field num" type="text" id="c-oo" inputmode="decimal" autocomplete="off" placeholder="1.90" data-kind="odds" data-name="Quota Over"></label>
+          <label class="row"><span>Quota Under</span><input class="field num" type="text" id="c-ou" inputmode="decimal" autocomplete="off" placeholder="1.90" data-kind="odds" data-name="Quota Under"></label>
+        </div>
+        <p class="msg" id="c-t-msg" role="alert" hidden></p>
+        <h2 class="list-header">Vincente</h2>
+        <div class="list" data-group="c-v">
+          <label class="row"><span>Quota casa</span><input class="field num" type="text" id="c-mh" inputmode="decimal" autocomplete="off" placeholder="1.80" data-kind="odds" data-name="Quota vincente casa"></label>
+          <label class="row"><span>Quota ospite</span><input class="field num" type="text" id="c-ma" inputmode="decimal" autocomplete="off" placeholder="2.05" data-kind="odds" data-name="Quota vincente ospite"></label>
+        </div>
+        <p class="msg" id="c-v-msg" role="alert" hidden></p>
+        <h2 class="list-header">Fiducia nel modello: <span class="trustval num">50</span>%</h2>
+        <div class="list"><label class="row"><span class="vh">Fiducia nel modello</span><input class="range" type="range" id="c-trust" min="0" max="100" value="50"></label></div>
+        <p class="list-footer">A 50% usi metà del gap. Il modello ignora infortuni e forma recente. Il riposo conta solo se spunti le caselle sopra.</p>
+        <div id="c-out" aria-live="polite"></div>
+        <div class="stack" style="margin-top:var(--space-4)">
+          <button class="btn btn--prominent btn--block" id="c-save" type="button">Salva in Partite</button>
+          <p class="list-footer" id="c-savemsg" role="status"></p>
+        </div>
+      </section>
+
+      <!-- MULTIPLA -->
+      <section class="panel" id="s-multipla" data-od-id="multipla" hidden>
+        <div class="head">
+          <h1 class="t-title">Multipla</h1>
+          <p class="t-sub t-2">Quanto costa davvero giocare più gambe insieme.</p>
+        </div>
+        <h2 class="list-header">Quote, separate da spazio</h2>
+        <input class="field field-wide" type="text" id="legs" value="2.15 1.71 4.20 1.90" inputmode="decimal" autocomplete="off" aria-label="Quote separate da spazio">
+        <h2 class="list-header">Le tue probabilità, facoltativo</h2>
+        <input class="field field-wide" type="text" id="mp" value="" placeholder="una per gamba, es. 48 60 25 55" inputmode="decimal" autocomplete="off" aria-label="Le tue probabilità in percentuale, una per gamba">
+        <h2 class="list-header">Impostazioni</h2>
+        <div class="list">
+          <label class="row"><span>Puntata in euro</span><input class="field num" type="text" id="stake" value="2" inputmode="decimal" autocomplete="off"></label>
+          <label class="row"><span>Margine del book per gamba, %</span><input class="field num" type="text" id="vig" value="5" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <h2 class="list-header">Risultato</h2>
+        <div class="list" id="multiout" aria-live="polite"></div>
+        <p class="list-footer">Il margine si moltiplica a ogni gamba. Per questo la multipla è il modo più caro di giocare. Il bonus multipla dell'app ne recupera solo una parte.</p>
+        <h2 class="list-header">Schedina folle, a parte</h2>
+        <div class="list">
+          <label class="row"><span>Budget del mese in euro</span><input class="field num" type="text" id="fm-budget" value="10" inputmode="decimal" autocomplete="off"></label>
+          <label class="row"><span>Puntata di questa schedina</span><input class="field num" type="text" id="fm-stake" value="2" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <div class="list" id="fm-out" aria-live="polite"></div>
+        <div class="actions"><button type="button" class="btn btn--prominent" id="fm-add">Segna questa giocata</button><button type="button" class="btn btn--plain" id="fm-reset">Azzera il mese</button></div>
+        <p class="list-footer">Usa le quote scritte in alto. Il budget è solo per il divertimento e non entra nel test del metodo. Quando è finito, per questo mese hai chiuso.</p>
+      </section>
+
+      <!-- STRUMENTI -->
+      <section class="panel" id="s-strumenti" data-od-id="strumenti" hidden>
+        <div class="head">
+          <h1 class="t-title">Strumenti</h1>
+          <p class="t-sub t-2">Come è andata e dati aggiornati.</p>
+        </div>
+
+        <h2 class="list-header">Dopo la partita</h2>
+        <div class="list">
+          <label class="row"><span>Partita caricata</span><select class="field" id="po-pick" aria-label="Scegli una partita"></select></label>
+          <label class="row"><span>Ospite</span><select class="field" id="po-a"></select></label>
+          <label class="row"><span>Casa</span><select class="field" id="po-h"></select></label>
+          <label class="row"><span>Punti ospite</span><input class="field num" type="text" id="po-sa" inputmode="numeric" autocomplete="off"></label>
+          <label class="row"><span>Punti casa</span><input class="field num" type="text" id="po-sh" inputmode="numeric" autocomplete="off"></label>
+          <label class="row"><span>Handicap della casa</span><input class="field num" type="text" id="po-hl" inputmode="decimal" autocomplete="off" placeholder="facoltativo"></label>
+          <label class="row"><span>Totale punti</span><input class="field num" type="text" id="po-tl" inputmode="decimal" autocomplete="off" placeholder="facoltativo"></label>
+        </div>
+        <div class="list" id="po-out" aria-live="polite"></div>
+        <div class="actions"><button type="button" class="btn btn--prominent" id="po-save" disabled>Salva nel registro</button></div>
+        <h2 class="list-header">Registro</h2>
+        <div class="list" id="po-log"></div>
+        <div class="actions"><button type="button" class="btn btn--plain" id="po-undo">Togli l'ultima</button></div>
+
+        <h2 class="list-header">Statistiche delle squadre</h2>
+        <div class="card" id="stx-card" hidden>
+          <p class="t-headline" id="stx-date">Tabella del 21 dicembre</p>
+          <p class="t-sub">Incolla la tabella advanced stats (squadre con rating offensivo, difensivo, net rating e pace) oppure carica uno screenshot. Claude la legge e il modello si ricalcola.</p>
+          <textarea class="field field-wide" id="stx-text" aria-label="Tabella delle statistiche" placeholder="Incolla qui la tabella"></textarea>
+          <div class="actions" style="padding-left:0;padding-right:0">
+            <button type="button" class="btn btn--prominent" id="stx-go">Aggiorna le statistiche</button>
+            <button type="button" class="btn btn--plain" id="stx-img">Carica screenshot</button>
+            <button type="button" class="btn btn--plain" id="stx-reset">Torna ai dati del 21 dicembre</button>
+          </div>
+          <input type="file" id="stx-file" accept="image/*" multiple hidden>
+          <p class="t-sub t-2" id="stx-msg" role="status" aria-live="polite"></p>
+        </div>
+        <p class="list-footer" id="stx-none">Questa funzione serve la lettura di Claude sulla pagina e qui non è disponibile. Le statistiche restano quelle del 21 dicembre.</p>
+      </section>
+
+      <!-- GUIDA -->
+      <section class="panel" id="s-guida" data-od-id="guida" hidden>
+        <div class="head">
+          <h1 class="t-title">Guida</h1>
+          <p class="t-sub t-2">Cosa guardare per ogni mercato, dove vederlo e cosa vuol dire.</p>
+        </div>
+        <h2 class="list-header">Che mercato giochi?</h2>
+        <div class="list" id="markets"></div>
+        <h2 class="list-header">Parole base</h2>
+        <div class="list" id="words"></div>
+        <h2 class="list-header">Statistiche di squadra</h2>
+        <div class="list" id="stats"></div>
+        <h2 class="list-header">Cosa il modello non sa</h2>
+        <div class="list" id="unknown"></div>
+        <h2 class="list-header">Quote</h2>
+        <div class="list" id="odds"></div>
+        <p class="list-footer">Le statistiche di squadra qui dentro vengono dalla tua tabella NBA del 21 dicembre. Cambiano piano: aggiornale una volta a settimana.</p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<nav class="tabbar glass" aria-label="Sezioni">
+  <button class="tab" data-go="domani" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Partite</button>
+  <button class="tab" data-go="calcolatore"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/></svg>Calcolatore</button>
+  <button class="tab" data-go="multipla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Multipla</button>
+  <button class="tab" data-go="strumenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Strumenti</button>
+  <button class="tab" data-go="guida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h10"/></svg>Guida</button>
+</nav>
+
+<script>
+(function () {
+  // ORTG, DRTG, net rating, pace: tabella NBA avanzata del 21 dicembre 2026
+  var TEAMS = {
+    "Spurs":[117.1,106.9,10.2,98.65],"Lakers":[118.2,112.1,6.0,99.29],"Celtics":[116.8,107.1,9.7,97.15],
+    "Rockets":[121.2,112.2,9.0,97.45],"Timberwolves":[115.2,107.9,7.3,100.31],"Grizzlies":[116.9,111.4,5.5,98.09],
+    "Heat":[116.6,114.1,2.6,101.11],"76ers":[112.8,114.0,-1.2,98.50],"Hawks":[112.0,110.3,1.7,101.05],
+    "Blazers":[114.0,110.5,3.4,99.50],"Mavericks":[114.7,112.7,2.0,99.13],"Pistons":[113.3,109.8,3.5,97.13],
+    "Warriors":[114.0,114.0,0.0,98.95],"Knicks":[113.9,111.1,2.7,95.61],"Thunder":[115.5,112.9,2.7,98.09],
+    "Nuggets":[114.9,116.0,-1.1,99.32],"Magic":[112.3,112.1,0.2,96.44],"Suns":[115.4,115.8,-0.4,97.62],
+    "Bulls":[112.7,117.1,-4.3,100.87],"Cavaliers":[115.6,117.6,-2.0,99.52],"Pacers":[113.7,113.4,0.3,100.39],
+    "Raptors":[115.0,114.2,0.8,97.09],"Nets":[112.2,117.5,-5.3,97.67],"Wizards":[109.6,116.3,-6.7,98.47],
+    "Hornets":[109.2,114.5,-5.3,94.40],"Pelicans":[111.2,117.0,-5.8,100.37],"Jazz":[109.2,115.9,-6.7,100.75],
+    "Clippers":[109.1,116.1,-7.0,98.96],"Bucks":[109.4,120.1,-10.7,100.37],"Kings":[106.9,117.9,-11.0,100.02]
+  };
+  var HOME_ADV = 2.5, SD_MARGIN = 12, SD_TOTAL = 18, RULER_MAX = 8;
+  var TOMORROW = [
+    { a: "Mavericks", h: "Warriors", day: "Stanotte", time: "04:40", start: "2026-12-23T04:40:00+01:00", lines: {hoh:1.90, hoa:1.90, oo:1.90, ou:1.90, hl:-3.5, tl:226.5, mh:1.67, ma:2.24},
+      inj: [
+        ["Mavericks", "Irving, P.J. Washington, Lively e Howard fuori (Athlon, 22 dicembre). Marshall in dubbio."],
+        ["Warriors", "Curry, Draymond Green e Horford fuori (Basketnews, 22 dicembre sera). Butler, Moody e Porzingis fuori."]
+      ],
+      note: "I Warriors senza Curry sono un'altra squadra: a novembre avevano net rating +13.5 con lui in campo e −8.3 senza. Curry è dato fuori: il calcolo sui Warriors non vale, ricontrolla le quote." },
+    {"a": "Pistons", "h": "Hawks", "day": "Gio 24", "time": "01:00", "start": "2026-12-24T01:00:00+01:00", "lines": {}, "b2bA": true, "b2bH": false, "inj": [["Pistons", "Cunningham, Duren e Prince fuori."], ["Hawks", "Jalen Johnson, McCollum, Wiggins, Newell, Gueye e Veesaar fuori."]], "note": ""},
+    {"a": "Cavaliers", "h": "Wizards", "day": "Gio 24", "time": "01:00", "start": "2026-12-24T01:00:00+01:00", "lines": {}, "b2bA": false, "b2bH": true, "inj": [["Cavaliers", "Watson e Tomlin fuori."], ["Wizards", "Champagnie, Vukcevic e Watkins fuori. Riley e Tre Johnson in dubbio."]], "note": ""},
+    {"a": "Hornets", "h": "Magic", "day": "Gio 24", "time": "01:00", "start": "2026-12-24T01:00:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Hornets", "Knueppel fuori."], ["Magic", "Banchero, Franz Wagner, Isaac, Penda e Nelson fuori."]], "note": ""},
+    {"a": "Spurs", "h": "Nets", "day": "Gio 24", "time": "01:30", "start": "2026-12-24T01:30:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Spurs", "Wembanyama (riposo il 20), Fox, Vassell, Keldon Johnson e Quaintance fuori: stato da confermare."], ["Nets", "Sharpe e Traore fuori. Trey Murphy e M. Brown fuori per gestione: da confermare."]], "note": ""},
+    {"a": "Blazers", "h": "Celtics", "day": "Gio 24", "time": "01:30", "start": "2026-12-24T01:30:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Blazers", "Lillard, Sharpe e Krejci fuori. Morant e Robert Williams in dubbio."], ["Celtics", "Queta in dubbio."]], "note": ""},
+    {"a": "Bulls", "h": "Heat", "day": "Gio 24", "time": "01:30", "start": "2026-12-24T01:30:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Bulls", "J. Smith e C. Wilson fuori."], ["Heat", "Nessun infortunio segnalato."]], "note": ""},
+    {"a": "Jazz", "h": "Knicks", "day": "Gio 24", "time": "01:30", "start": "2026-12-24T01:30:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Jazz", "J. Green e Peterson fuori."], ["Knicks", "Brunson, Shamet, McBride, Diawara e Clarkson fuori."]], "note": ""},
+    {"a": "Rockets", "h": "76ers", "day": "Gio 24", "time": "01:30", "start": "2026-12-24T01:30:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Rockets", "Adams in dubbio."], ["76ers", "Embiid, Rupert e Hukporti fuori."]], "note": ""},
+    {"a": "Raptors", "h": "Grizzlies", "day": "Gio 24", "time": "02:00", "start": "2026-12-24T02:00:00+01:00", "lines": {}, "b2bA": true, "b2bH": false, "inj": [["Raptors", "Barnes, Leonard e Jackson-Davis fuori. Poeltl in dubbio."], ["Grizzlies", "Jerome, Post, Saunders, Lopez e G. Jackson fuori."]], "note": ""},
+    {"a": "Timberwolves", "h": "Bucks", "day": "Gio 24", "time": "02:00", "start": "2026-12-24T02:00:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Timberwolves", "Edwards, DiVincenzo e Beringer fuori. Hyland in dubbio."], ["Bucks", "Herro, Turner, Kuzma, LeVert, Jaquez e Ament fuori."]], "note": ""},
+    {"a": "Thunder", "h": "Pelicans", "day": "Gio 24", "time": "02:00", "start": "2026-12-24T02:00:00+01:00", "lines": {}, "b2bA": true, "b2bH": false, "inj": [["Thunder", "Holmgren, Jalen Williams, Caruso, Wallace, Sorber e Mitchell fuori."], ["Pelicans", "Mathurin e Matkovic fuori."]], "note": ""},
+    {"a": "Pacers", "h": "Suns", "day": "Gio 24", "time": "03:00", "start": "2026-12-24T03:00:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Pacers", "Haliburton, McConnell, Ben Sheppard, B. Smith e I. Jackson fuori."], ["Suns", "Brooks, Gillespie e Peat fuori."]], "note": ""},
+    {"a": "Nuggets", "h": "Lakers", "day": "Gio 24", "time": "04:00", "start": "2026-12-24T04:00:00+01:00", "lines": {}, "b2bA": false, "b2bH": false, "inj": [["Nuggets", "Brazile fuori."], ["Lakers", "Thiero fuori."]], "note": ""},
+    {"a": "Mavericks", "h": "Kings", "day": "Gio 24", "time": "04:00", "start": "2026-12-24T04:00:00+01:00", "lines": {}, "b2bA": true, "b2bH": false, "inj": [["Mavericks", "Washington e Lively fuori. Irving, Howard, Biberovic e De Larrea in dubbio."], ["Kings", "Keegan Murray e Simmons fuori."]], "note": ""},
+    {"a": "Warriors", "h": "Clippers", "day": "Gio 24", "time": "04:30", "start": "2026-12-24T04:30:00+01:00", "lines": {}, "b2bA": true, "b2bH": false, "inj": [["Warriors", "Butler, Moody, Porzingis e Melton fuori, Green in dubbio. Curry fuori il 22: stato di stasera da controllare."], ["Clippers", "Garland, Beal, Miller e Isaiah Jackson fuori."]], "note": ""}
+  ];
+  var KEY = "nba-gap-games-v1", KEY_IMP = "nba-gap-import-v2";
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  var KEY_STATS = "nba-gap-stats-v1", statsDate = "", searchOK = false;
+  var DEFAULT_TEAMS = clone(TEAMS), DEFAULT_TOMORROW = clone(TOMORROW);
+  function applyStats(t) { Object.keys(t).forEach(function (k) { if (TEAMS[k] && Array.isArray(t[k]) && t[k].length === 4) TEAMS[k] = t[k]; }); }
+  try { var st0 = JSON.parse(localStorage.getItem(KEY_STATS) || "null"); if (st0 && st0.teams) { applyStats(st0.teams); statsDate = st0.date || ""; } } catch (e) {}
+  try {
+    var rawImp = localStorage.getItem(KEY_IMP);
+    if (rawImp) { var impList = JSON.parse(rawImp); if (Array.isArray(impList) && impList.length) TOMORROW = impList.filter(function (g) { return g && TEAMS[g.a] && TEAMS[g.h] && g.lines; }); if (!TOMORROW.length) TOMORROW = clone(DEFAULT_TOMORROW); }
+  } catch (e) {}
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function phi(x) {
+    var t = 1 / (1 + 0.2316419 * Math.abs(x));
+    var d = 0.3989423 * Math.exp(-x * x / 2);
+    var p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return x > 0 ? 1 - p : p;
+  }
+  function model(a, h, adj) {
+    var A = TEAMS[a], H = TEAMS[h];
+    var poss = (A[3] + H[3]) / 2;
+    return {
+      margin: H[2] - A[2] + HOME_ADV + (adj || 0),
+      total: (H[0] + A[1]) / 2 * poss / 100 + (A[0] + H[1]) / 2 * poss / 100
+    };
+  }
+  function f1(x) { return (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toFixed(1); }
+  function pct(x) { return (x * 100).toFixed(1) + "%"; }
+  function parse(v) { var n = parseFloat(String(v).replace(",", ".").replace("\u2212", "-")); return isFinite(n) ? n : NaN; }
+  function val(id) { return parse($(id).value); }
+  function tagOf(g) {
+    var a = Math.abs(g);
+    if (a < 2) return '<span class="tag tag--noise">Rumore</span>';
+    if (a <= 4) return '<span class="tag tag--look">Da guardare</span>';
+    return '<span class="tag tag--check">Controlla</span>';
+  }
+  function favText(a, h, m) {
+    if (Math.abs(m) < 0.05) return "pari";
+    return m > 0 ? h + " \u2212" + m.toFixed(1) : a + " \u2212" + (-m).toFixed(1);
+  }
+  function row(label, sub, value, extra) {
+    return '<div class="row"><span class="row-text"><span>' + label + '</span>' + (sub ? '<span class="t-foot t-2">' + sub + '</span>' : '') +
+      '</span><span class="row-value t-headline num">' + value + '</span></div>';
+  }
+
+  // Righello del gap: scala da -8 a +8 punti, con le fasce rumore / da guardare / controlla
+  function gapBlock(title, gap, left, right, readout) {
+    var pos = Math.max(0, Math.min(1, (gap + RULER_MAX) / (2 * RULER_MAX))) * 100;
+    var label = title + ": gap " + f1(gap) + ". " + readout;
+    return '<div class="gapblock"><div class="gap-head"><span class="t-headline">' + esc(title) + '</span>' + tagOf(gap) + '</div>' +
+      '<div class="ruler" role="img" aria-label="' + esc(label) + '"><span class="ruler-dot" style="left:' + pos.toFixed(1) + '%"></span></div>' +
+      '<div class="ruler-labels"><span>' + esc(left) + '</span><span class="mid num">0</span><span style="text-align:right">' + esc(right) + '</span></div>' +
+      '<p class="t-sub">' + readout + '</p></div>';
+  }
+  var REST_PTS = 1.5, KEY_BANK = "nba-gap-bank-v1", bank = NaN;
+  try { bank = parseFloat(localStorage.getItem(KEY_BANK)); } catch (e) {}
+  function restAdj(b2bA, b2bH) { return (b2bH ? -REST_PTS : 0) + (b2bA ? REST_PTS : 0); }
+  // Un quarto della puntata di Kelly, mai oltre il 2% del bankroll; niente puntata sui gap sospetti
+  function stakeText(p, odds, suspect) {
+    var edge = p * odds - 1;
+    if (edge <= 0) return "Non giocare";
+    if (suspect || edge > 0.1) return "Fermati: gap troppo grande, prima capisci perché";
+    var f = Math.min(edge / (odds - 1) / 4, 0.02);
+    var pc = (f * 100).toFixed(1) + "% del bankroll";
+    return "<b>Puntata consigliata: " + (bank > 0 ? (bank * f).toFixed(2) + " \u20ac (" + pc + ")" : pc) + "</b>";
+  }
+  var collect = null;
+  function started(g) { var t = Date.parse(g.start || ""); return isFinite(t) && t <= Date.now(); }
+  function renderPicks() {
+    var box = $("picks"), picks = [], others = [], stopped = 0, open = 0;
+    TOMORROW.forEach(function (g, i) {
+      if (!$("g" + i + "-hl")) return;
+      var card = $("tomorrow").children[i];
+      card.setAttribute("data-pick", "0");
+      if (started(g)) { setChip(i, "Iniziata"); return; }
+      open++;
+      var v = {};
+      ["hl", "tl", "mh", "ma", "hoh", "hoa", "oo", "ou"].forEach(function (f) { v[f] = val("g" + i + "-" + f); });
+      collect = [];
+      analyze(g.a, g.h, v, trustPct / 100, restAdj(g.b2bA, g.b2bH));
+      var best = null, all = collect;
+      collect.forEach(function (c) {
+        var edge = c.p * c.odds - 1;
+        if (c.suspect || edge > 0.1) { if (edge > 0) stopped++; return; }
+        if (edge >= 0.02 && (!best || edge > best.edge)) best = { g: g, label: c.label, p: c.p, odds: c.odds, edge: edge };
+      });
+      var has = collect === null ? false : all.length > 0;
+      collect = null;
+      if (best) { picks.push(best); card.setAttribute("data-pick", "1"); setChip(i, "Giocata", "is-pick"); }
+      else setChip(i, has ? "Passa" : "Senza quote", has ? "" : "is-wait");
+      all.forEach(function (c) {
+        if (best && c.label === best.label) return;
+        others.push({ g: g, label: c.label, p: c.p, odds: c.odds, edge: c.p * c.odds - 1, suspect: c.suspect });
+      });
+    });
+    picks.sort(function (x, y) { return y.edge - x.edge; });
+    var html = picks.slice(0, 3).map(function (k) {
+      var f = Math.min(k.edge / (k.odds - 1) / 4, 0.02);
+      var st = bank > 0 ? (bank * f).toFixed(2) + " \u20ac" : (f * 100).toFixed(1) + "%";
+      return row(k.label + " @ " + k.odds.toFixed(2), esc(k.g.a) + " @ " + esc(k.g.h) + ", " + esc(k.g.time) + ". Probabilità stimata " + pct(k.p) + (k.g.inj.length ? ". Prima controlla gli infortuni" : ". Infortuni non caricati: controllali"), st);
+    }).join("");
+    if (!html) html = row(open ? "Stasera non giocherei niente" : "Nessuna partita ancora da iniziare", open ? "Nessuna quota paga abbastanza, o il gap è sospetto" : "Scrivi le quote a mano dentro le partite", "\u2014");
+    others.sort(function (x, y) { return y.edge - x.edge; });
+    if (others.length) {
+      var was = box.querySelector("details");
+      html += '<details class="fold"' + (was && was.open ? " open" : "") + '><summary>Altre, solo per divertirti (' + Math.min(5, others.length) + ')</summary><div class="fold-body">' + others.slice(0, 5).map(function (k) {
+        var why = k.suspect || k.edge > 0.1 ? "Gap sospetto" : k.edge > 0 ? "Vantaggio minimo" : "Sfavorevole";
+        return row(k.label + " @ " + k.odds.toFixed(2), why + ", resa media " + (k.edge >= 0 ? "+" : "\u2212") + Math.abs(k.edge * 100).toFixed(0) + "%. " + esc(k.g.a) + " @ " + esc(k.g.h) + ", " + esc(k.g.time), pct(k.p));
+      }).join("") + '<p class="def">Queste il modello non le consiglia. Se le giochi, usa il budget della schedina folle e non metterle tutte insieme: alcune si escludono a vicenda.</p></div></details>';
+    }
+    box.innerHTML = html;
+    applyFilter();
+    $("picks-note").textContent = (stopped ? "Ho scartato " + stopped + " quote con gap troppo grande. " : "") + "È il filtro del mio modello sulle medie di squadra, non una certezza. Si può perdere.";
+  }
+  function evRow(label, p, odds, suspect) {
+    p = Math.min(0.999, Math.max(0.001, p));
+    if (collect) collect.push({ label: label, p: p, odds: odds, suspect: suspect });
+    var ev = p * odds - 1;
+    return row(label, "Quota giusta " + (1 / p).toFixed(2) + ", tu hai " + odds.toFixed(2) + ". Resa media " + (ev >= 0 ? "+" : "\u2212") + Math.abs(ev * 100).toFixed(0) + "%<br>" + stakeText(p, odds, suspect), pct(p));
+  }
+  function okOdds(x) { return isFinite(x) && x > 1; }
+
+  // Analisi di una partita. v: hl, hoh, hoa, tl, oo, ou, mh, ma (NaN se mancano). Restituisce html e il gap massimo.
+  function analyze(a, h, v, trust, adj) {
+    var m = model(a, h, adj), html = "", maxGap = 0, any = false;
+    var suspect = (isFinite(v.hl) && Math.abs(m.margin + v.hl) > 4) || (isFinite(v.tl) && Math.abs(m.total - v.tl) > 4);
+    if (isFinite(v.hl)) {
+      any = true;
+      var gH = m.margin + v.hl; maxGap = Math.max(maxGap, Math.abs(gH));
+      var pH = phi(gH * trust / SD_MARGIN);
+      var readH = Math.abs(gH) < 0.05 ? "Il modello è alla pari con la linea." : "Verso " + esc(gH > 0 ? h : a) + " di " + Math.abs(gH).toFixed(1) + " punti.";
+      html += gapBlock("Handicap", gH, a, h, readH);
+      if (okOdds(v.hoh) || okOdds(v.hoa)) {
+        html += '<div class="list" style="border-radius:0;background:none">' +
+          (okOdds(v.hoh) ? evRow("Handicap " + esc(h) + " " + (v.hl > 0 ? "+" : "") + v.hl, pH, v.hoh, suspect) : "") +
+          (okOdds(v.hoa) ? evRow("Handicap " + esc(a) + " " + (-v.hl > 0 ? "+" : "") + (-v.hl), 1 - pH, v.hoa, suspect) : "") + '</div>';
+      }
+    }
+    if (isFinite(v.tl)) {
+      any = true;
+      var gT = m.total - v.tl; maxGap = Math.max(maxGap, Math.abs(gT));
+      var pO = phi(gT * trust / SD_TOTAL);
+      html += gapBlock("Totale punti", gT, "Under", "Over", "Il modello vede " + m.total.toFixed(1) + " punti, la linea è " + v.tl.toFixed(1) + ". Verso " + (gT > 0 ? "Over" : "Under") + ".");
+      if (okOdds(v.oo) || okOdds(v.ou)) {
+        html += '<div class="list" style="border-radius:0;background:none">' +
+          (okOdds(v.oo) ? evRow("Over " + v.tl, pO, v.oo, suspect) : "") +
+          (okOdds(v.ou) ? evRow("Under " + v.tl, 1 - pO, v.ou, suspect) : "") + '</div>';
+      }
+    }
+    if (okOdds(v.mh) && okOdds(v.ma)) {
+      any = true;
+      var pm = phi(m.margin * trust / SD_MARGIN);
+      var iH = (1 / v.mh) / (1 / v.mh + 1 / v.ma);
+      var diff = pm - iH;
+      html += '<div class="gapblock"><div class="gap-head"><span class="t-headline">Vincente</span></div>' +
+        '<p class="t-sub">Il modello, con la tua fiducia, dà ' + esc(h) + ' al <b class="num">' + pct(pm) + '</b>. La quota ne implica <b class="num">' + pct(iH) + '</b> togliendo il margine del book. Differenza: <b class="num">' + (diff >= 0 ? "+" : "\u2212") + Math.abs(diff * 100).toFixed(1) + '</b> punti percentuali.</p></div>' +
+        '<div class="list" style="border-radius:0;background:none">' + evRow("Vincente " + esc(h), pm, v.mh, suspect || Math.abs(diff) > 0.1) + evRow("Vincente " + esc(a), 1 - pm, v.ma, suspect || Math.abs(diff) > 0.1) + '</div>';
+    }
+    return { html: html, maxGap: maxGap, any: any, m: m };
+  }
+  function verdict(maxGap) {
+    var t = maxGap > 4 ? "Gap sopra 4 punti: prima di giocare controlla gli infortuni. Di solito il book sa una cosa che il modello non sa."
+      : maxGap >= 2 ? "Gap tra 2 e 4 punti: da guardare. Controlla infortuni e riposo, poi decidi."
+      : "Nessun gap sopra 2 punti: rumore. Conviene saltarla.";
+    return '<p class="verdict">' + t + '</p>';
+  }
+
+  // ---------- Validazione al blur ----------
+  function checkGroup(g) {
+    var box = g.nextElementSibling;
+    var msgs = [];
+    Array.prototype.forEach.call(g.querySelectorAll("input[data-kind]"), function (el) {
+      var raw = el.value.trim(), bad = false;
+      if (raw !== "") {
+        var n = parse(raw);
+        if (!isFinite(n)) { bad = true; msgs.push(el.getAttribute("data-name") + ": scrivi un numero, per esempio " + el.placeholder + "."); }
+        else if (el.getAttribute("data-kind") === "odds" && n <= 1) { bad = true; msgs.push(el.getAttribute("data-name") + ": la quota deve essere maggiore di 1."); }
+      }
+      if (bad) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+    });
+    if (box && box.classList.contains("msg")) { box.hidden = !msgs.length; box.textContent = msgs.join(" "); }
+  }
+  document.addEventListener("focusout", function (e) {
+    var g = e.target && e.target.closest ? e.target.closest("[data-group]") : null;
+    if (g) checkGroup(g);
+  });
+
+  // ---------- Fiducia (condivisa fra Domani e Calcolatore) ----------
+  var trustPct = 50;
+
+  // ---------- Domani ----------
+  var openIdx = 0, openSet = {}, folds = {}, entered = false, filter = "all";
+  var BADGE = { Hawks: ["ATL", "#b3112e"], Celtics: ["BOS", "#00703c"], Nets: ["BKN", "#222222"], Hornets: ["CHA", "#1d5c7a"], Bulls: ["CHI", "#b80f2e"], Cavaliers: ["CLE", "#6f263d"], Mavericks: ["DAL", "#00538c"], Nuggets: ["DEN", "#1d2f57"], Pistons: ["DET", "#1d42ba"], Warriors: ["GSW", "#1d428a"], Rockets: ["HOU", "#ba0c2f"], Pacers: ["IND", "#002d62"], Clippers: ["LAC", "#a50f2d"], Lakers: ["LAL", "#552583"], Grizzlies: ["MEM", "#3d5a80"], Heat: ["MIA", "#98002e"], Bucks: ["MIL", "#00471b"], Timberwolves: ["MIN", "#0c2340"], Pelicans: ["NOP", "#0c2340"], Knicks: ["NYK", "#0a5ea8"], Thunder: ["OKC", "#0a6fb0"], Magic: ["ORL", "#0a63a8"], "76ers": ["PHI", "#0b57a4"], Suns: ["PHX", "#3a1c71"], Blazers: ["POR", "#b0282f"], Kings: ["SAC", "#5a2d81"], Spurs: ["SAS", "#3f4447"], Raptors: ["TOR", "#a50f36"], Jazz: ["UTA", "#3b2a6b"], Wizards: ["WAS", "#002b5c"] };
+  function setChip(i, text, cls) { var c = $("g" + i + "-chip"); if (!c) return; c.textContent = text; c.className = "chip" + (cls ? " " + cls : ""); }
+  function applyFilter() {
+    var items = $("tomorrow").children, shown = 0;
+    Array.prototype.forEach.call(items, function (el) {
+      var ok = filter === "all" || (filter === "pick" ? el.getAttribute("data-pick") === "1" : el.getAttribute("data-day") === filter);
+      el.hidden = !ok; if (ok) shown++;
+    });
+    var none = $("nomatch"); if (none) none.hidden = shown > 0;
+  }
+  function buildToolbar() {
+    var days = [];
+    TOMORROW.forEach(function (g) { if (g.day && days.indexOf(g.day) < 0) days.push(g.day); });
+    if (filter !== "all" && filter !== "pick" && days.indexOf(filter) < 0) filter = "all";
+    var bt = function (v, label) { return '<button type="button" data-filter="' + esc(v) + '" aria-pressed="' + (filter === v) + '">' + esc(label) + '</button>'; };
+    $("filters").innerHTML = bt("all", "Tutte " + TOMORROW.length) + bt("pick", "Con giocata") + days.map(function (d) { return bt(d, d); }).join("");
+  }
+  function lv(g, k) { var v = g.lines && g.lines[k]; return (v === undefined || v === null || !isFinite(v)) ? "" : String(v); }
+  function renderTomorrow() {
+    var html = "";
+    TOMORROW.forEach(function (g, i) {
+      var m = model(g.a, g.h, restAdj(g.b2bA, g.b2bH));
+      var fairHome = -m.margin;
+      var pHome = phi(m.margin / SD_MARGIN);
+      var key = g.a + "@" + g.h;
+      var open = !!openSet[key];
+      var fd = function (id, title, first) { var k = key + ":" + id; var o = folds[k] === undefined ? first : folds[k]; return '<details class="fold" data-fold="' + esc(k) + '"' + (o ? " open" : "") + '><summary>' + title + '</summary><div class="fold-body">'; };
+      var team = function (n, side) { var t = BADGE[n] || [n.slice(0, 3).toUpperCase(), "#555"]; return '<span class="team"><span class="badge" style="background:' + t[1] + '" aria-hidden="true">' + t[0] + '</span>' + esc(n) + '<small>' + side + '</small></span>'; };
+      html += '<div class="item" style="--n:' + Math.min(i, 8) + '" data-day="' + esc(g.day || "") + '" data-od-id="partita-' + i + '">' +
+        '<button type="button" class="gamehead" data-toggle="' + i + '" aria-expanded="' + open + '" aria-controls="g' + i + '-body">' +
+        '<span class="gametop num"><span>' + (g.day ? esc(g.day) + ", " : "") + esc(g.time) + (g.b2bA || g.b2bH ? " \u00b7 back-to-back" : "") + '</span><span class="chip" id="g' + i + '-chip"></span></span>' +
+        '<span class="teams"><span class="matchup">' + team(g.a, "ospite") + team(g.h, "casa") + '</span><span class="chev" aria-hidden="true">\u203A</span></span>' +
+        '<span class="numbers"><span><i>Favorita</i>' + esc(Math.abs(m.margin) < 0.05 ? "Pari" : (BADGE[m.margin > 0 ? g.h : g.a] || [""])[0] + " \u2212" + Math.abs(m.margin).toFixed(1)) + '</span><span><i>Totale</i>' + m.total.toFixed(1) + '</span><span><i>Vince casa</i>' + pct(pHome) + '</span></span></button>' +
+        '<div class="collapsible' + (open ? " open" : "") + '" id="g' + i + '-body"' + (open ? "" : " inert") + '><div class="inner"><div class="inner-pad">' +
+        fd("analisi", "Analisi e giocate", true) + '<div id="g' + i + '-out" aria-live="polite"></div></div></details>' +
+        fd("calcolo", "Il mio calcolo", false) +
+        row("Handicap giusto", "Linea della casa, nel formato bet365", f1(fairHome)) +
+        row("Totale giusto", "Dai punti attesi con ritmo e difesa", m.total.toFixed(1)) +
+        row("Probabilità " + esc(g.h), "Quota giusta " + (1 / pHome).toFixed(2), pct(pHome)) +
+        row("Probabilità " + esc(g.a), "Quota giusta " + (1 / (1 - pHome)).toFixed(2), pct(1 - pHome)) +
+        '</div></details>' + fd("infortuni", "Infortuni e riposo", false) +
+        (g.inj.length ? '' : '<p class="msg" style="color:var(--label-2);padding-top:0">Non caricati per questa partita. Guarda il report ufficiale NBA prima di fidarti del gap.</p>') +
+        '<div class="inj">' + g.inj.map(function (x) { return '<p><b>' + esc(x[0]) + '.</b> ' + esc(x[1]) + '</p>'; }).join("") + '</div>' +
+        '<p class="msg" style="color:var(--label-2);padding-top:0">' + esc(g.note || "") + '</p>' +
+        (searchOK ? '<div class="actions"><button type="button" class="btn btn--plain" data-search="' + i + '" style="padding-left:0">Cerca infortuni aggiornati</button></div>' : '') +
+        '<div class="inj" id="g' + i + '-live" aria-live="polite">' + liveHtml(g) + '</div>' +
+        '<p class="sub-header">Riposo: ha giocato anche ieri?</p>' +
+        '<label class="row"><span>' + esc(g.a) + ', seconda sera di fila</span><input type="checkbox" id="g' + i + '-b2ba" data-b2b="a"' + (g.b2bA ? " checked" : "") + '></label>' +
+        '<label class="row"><span>' + esc(g.h) + ', seconda sera di fila</span><input type="checkbox" id="g' + i + '-b2bh" data-b2b="h"' + (g.b2bH ? " checked" : "") + '></label>' +
+        (g.b2bA || g.b2bH ? '<p class="msg">Back-to-back: tolti ' + REST_PTS + ' punti a chi ha giocato ieri.</p>' : '') +
+        '</div></details>' + fd("linee", "Linee e quote bet365", false) +
+        '<div data-group="g' + i + '">' +
+        '<label class="row"><span>Handicap della casa</span><input class="field num" type="text" id="g' + i + '-hl" inputmode="decimal" autocomplete="off" value="' + lv(g, "hl") + '" placeholder="' + f1(fairHome) + '" data-kind="line" data-name="Handicap"></label>' +
+        '<label class="row"><span>Handicap, quota ' + esc(g.h) + '</span><input class="field num" type="text" id="g' + i + '-hoh" inputmode="decimal" autocomplete="off" value="' + lv(g, "hoh") + '" placeholder="1.90" data-kind="odds" data-name="Quota handicap casa"></label>' +
+        '<label class="row"><span>Handicap, quota ' + esc(g.a) + '</span><input class="field num" type="text" id="g' + i + '-hoa" inputmode="decimal" autocomplete="off" value="' + lv(g, "hoa") + '" placeholder="1.90" data-kind="odds" data-name="Quota handicap ospite"></label>' +
+        '<label class="row"><span>Totale punti</span><input class="field num" type="text" id="g' + i + '-tl" inputmode="decimal" autocomplete="off" value="' + lv(g, "tl") + '" placeholder="' + m.total.toFixed(1) + '" data-kind="line" data-name="Totale"></label>' +
+        '<label class="row"><span>Quota Over</span><input class="field num" type="text" id="g' + i + '-oo" inputmode="decimal" autocomplete="off" value="' + lv(g, "oo") + '" placeholder="1.90" data-kind="odds" data-name="Quota Over"></label>' +
+        '<label class="row"><span>Quota Under</span><input class="field num" type="text" id="g' + i + '-ou" inputmode="decimal" autocomplete="off" value="' + lv(g, "ou") + '" placeholder="1.90" data-kind="odds" data-name="Quota Under"></label>' +
+        '<label class="row"><span>Vincente, quota ' + esc(g.h) + '</span><input class="field num" type="text" id="g' + i + '-mh" inputmode="decimal" autocomplete="off" value="' + lv(g, "mh") + '" placeholder="' + (1 / pHome).toFixed(2) + '" data-kind="odds" data-name="Quota casa"></label>' +
+        '<label class="row"><span>Vincente, quota ' + esc(g.a) + '</span><input class="field num" type="text" id="g' + i + '-ma" inputmode="decimal" autocomplete="off" value="' + lv(g, "ma") + '" placeholder="' + (1 / (1 - pHome)).toFixed(2) + '" data-kind="odds" data-name="Quota ospite"></label>' +
+        '</div><p class="msg" role="alert" hidden></p>' +
+        '</div></details>' +
+        '</div></div></div></div>';
+    });
+    $("tomorrow").innerHTML = html;
+    $("tomorrow").classList.toggle("enter", !entered);
+    entered = true;
+    buildToolbar();
+    TOMORROW.forEach(function (g, i) { updateCard(i); });
+    fillPick();
+  }
+  function liveHtml(g) {
+    if (!g.live) return "";
+    var src = (g.live.src || []).filter(function (x) { return x && /^https:\/\//.test(x.url); }).map(function (x) {
+      return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title || x.url) + '</a>';
+    }).join(" \u00b7 ");
+    return '<p><b>Ricerca di Claude, ' + esc(g.live.at) + '.</b> ' + esc(g.live.text).replace(/\n+/g, "<br>") + '</p>' + (src ? '<p>' + src + '</p>' : '') +
+      '<p style="color:var(--label-2)">Da una ricerca sul web: meno affidabile del report ufficiale NBA.</p>';
+  }
+  function saveTomorrow() { try { localStorage.setItem(KEY_IMP, JSON.stringify(TOMORROW)); } catch (e) {} }
+  function updateCard(i) {
+    var g = TOMORROW[i], out = $("g" + i + "-out");
+    if (!out) return;
+    renderPicks();
+    var v = { hl: val("g" + i + "-hl"), tl: val("g" + i + "-tl"), mh: val("g" + i + "-mh"), ma: val("g" + i + "-ma"), hoh: val("g" + i + "-hoh"), hoa: val("g" + i + "-hoa"), oo: val("g" + i + "-oo"), ou: val("g" + i + "-ou") };
+    var r = analyze(g.a, g.h, v, trustPct / 100, restAdj(g.b2bA, g.b2bH));
+    if (!r.any) {
+      out.innerHTML = '<p class="list-footer" style="padding-bottom:var(--space-2)">Scrivi almeno una linea o le due quote vincente per vedere il righello.</p>';
+      return;
+    }
+    out.innerHTML = r.html + '<div style="padding:var(--space-2) var(--space-4) 0">' + verdict(r.maxGap) + '</div>';
+  }
+  $("tomorrow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-toggle]");
+    if (!b) return;
+    var i = +b.getAttribute("data-toggle");
+    var body = $("g" + i + "-body"), open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    body.classList.toggle("open", open);
+    body.inert = !open;
+    openSet[TOMORROW[i].a + "@" + TOMORROW[i].h] = open;
+  });
+  $("tomorrow").addEventListener("toggle", function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute("data-fold");
+    if (k) folds[k] = e.target.open;
+  }, true);
+  $("tomorrow").addEventListener("input", function (e) {
+    var m = /^g(\d+)-/.exec(e.target.id || "");
+    if (m) updateCard(+m[1]);
+  });
+
+  // ---------- Import da screenshot ----------
+  var sampleFn = null;
+  function impMsg(t) { $("imp-msg").textContent = t; }
+  try {
+    if (window.claude && claude.use) claude.use("sample").then(function (f) {
+      if (!f) return;
+      sampleFn = f; $("imp").hidden = false; $("stx-card").hidden = false; $("stx-none").hidden = true;
+      Promise.resolve(f.limits && f.limits()).then(function (l) { if (l && l.webSearch) { searchOK = true; renderTomorrow(); } }).catch(function () {});
+    }).catch(function () {});
+  } catch (e) {}
+  $("imp-btn").addEventListener("click", function () { $("imp-file").click(); });
+  $("imp-reset").addEventListener("click", function () {
+    try { localStorage.removeItem(KEY_IMP); } catch (e) {}
+    TOMORROW = clone(DEFAULT_TOMORROW); openIdx = 0; renderTomorrow();
+    $("dom-sub").textContent = "Stanotte resta Warriors in casa contro i Mavericks. Poi le 15 partite di giovedì 24, dalle 01:00 italiane.";
+    impMsg("Ripristinate le partite iniziali.");
+  });
+  $("imp-file").addEventListener("change", function () {
+    var files = Array.prototype.slice.call(this.files || [], 0, 4);
+    this.value = "";
+    if (!files.length || !sampleFn) return;
+    var btn = $("imp-btn"); btn.disabled = true; impMsg("Sto leggendo lo screenshot...");
+    var prompt = "Questo è uno screenshot della pagina NBA di bet365 (Italia). Ogni blocco ha due squadre: sopra la squadra ospite, sotto quella di casa. Colonne: Handicap, Totale, Vincente. " +
+      "Estrai SOLO le partite completamente visibili (ignora quelle tagliate). Rispondi con un array JSON, nessun altro testo. Ogni elemento: " +
+      '{"a": ospite, "h": casa, "time": "HH:MM", "day": "etichetta del giorno es. Mer 23 Dic", "hl": handicap della squadra di CASA come numero con segno, "tl": linea del totale punti, "mh": quota vincente casa, "ma": quota vincente ospite, "hoh": quota handicap casa, "hoa": quota handicap ospite, "oo": quota Over, "ou": quota Under, "date": "data italiana della partita, formato YYYY-MM-DD"}. Oggi è ' + new Date().toLocaleDateString("sv-SE") + ". " +
+      "Per a e h usa solo il soprannome in inglese, scelto tra: " + Object.keys(TEAMS).join(", ") + ". Numeri veri, con il punto decimale.";
+    sampleFn.json(prompt, { images: files, cache: false }).then(function (arr) {
+      var list = Array.isArray(arr) ? arr : (arr && arr.games) || [];
+      var out = [];
+      list.forEach(function (x) {
+        if (!x || !TEAMS[x.a] || !TEAMS[x.h] || x.a === x.h) return;
+        var L = { hl: +x.hl, tl: +x.tl, mh: +x.mh, ma: +x.ma };
+        if (!isFinite(L.hl) || !isFinite(L.tl) || !(L.mh > 1) || !(L.ma > 1)) return;
+        ["hoh", "hoa", "oo", "ou"].forEach(function (f) { L[f] = +x[f] > 1 ? +x[f] : null; });
+        var old = null;
+        TOMORROW.concat(DEFAULT_TOMORROW).forEach(function (o) { if (!old && o.a === x.a && o.h === x.h && o.inj) old = o; });
+        out.push({ a: x.a, h: x.h, start: /^\d{4}-\d\d-\d\d$/.test(x.date) && /^\d\d:\d\d$/.test(x.time) ? x.date + "T" + x.time + ":00" : "", time: String(x.time || ""), day: x.day || "", lines: L, inj: old ? old.inj : [], note: old ? old.note : "" });
+      });
+      if (!out.length) { impMsg("Non ho trovato partite leggibili. Prova uno screenshot più nitido, con le tre colonne visibili."); return; }
+      var read = out.length;
+      out.forEach(function (n) {
+        TOMORROW.forEach(function (o) { if (o.a === n.a && o.h === n.h) { n.b2bA = o.b2bA; n.b2bH = o.b2bH; n.live = o.live; if (!n.start) n.start = o.start; } });
+      });
+      var keep = TOMORROW.filter(function (o) { return !started(o) && !out.some(function (n) { return n.a === o.a && n.h === o.h; }); });
+      out = keep.concat(out).sort(function (x, y) { return String(x.start || "").localeCompare(String(y.start || "")); });
+      TOMORROW = out; openIdx = 0;
+      try { localStorage.setItem(KEY_IMP, JSON.stringify(out)); } catch (e) {}
+      renderTomorrow();
+      $("dom-sub").textContent = (out[0].day ? out[0].day + ". " : "") + out.length + " partite caricate dai tuoi screenshot bet365.";
+      impMsg("Fatto: " + read + " partite lette, " + out.length + " in lista. Controlla i numeri con lo screenshot.");
+    }).catch(function (e) {
+      var c = e && e.code;
+      impMsg(c === "not_granted" ? "Permesso negato. Puoi sempre scrivere le linee a mano." : c === "rate_limited" ? "Troppe richieste. Riprova tra un minuto." : "Non sono riuscito a leggere lo screenshot. Scrivi le linee a mano o riprova.");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  $("tomorrow").addEventListener("change", function (e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute("data-b2b");
+    if (!k) return;
+    var i = +/^g(\d+)-/.exec(t.id)[1], g = TOMORROW[i];
+    if (k === "a") g.b2bA = t.checked; else g.b2bH = t.checked;
+    // conserva quello che hai scritto nei campi prima di ridisegnare
+    TOMORROW.forEach(function (x, j) {
+      x.lines = x.lines || {};
+      ["hl", "tl", "mh", "ma", "hoh", "hoa", "oo", "ou"].forEach(function (f) { var n = val("g" + j + "-" + f); x.lines[f] = isFinite(n) ? n : null; });
+    });
+    try { localStorage.setItem(KEY_IMP, JSON.stringify(TOMORROW)); } catch (err) {}
+    openIdx = i; renderTomorrow();
+    var n = $(t.id); if (n) n.focus();
+  });
+
+  $("tomorrow").addEventListener("input", function (e) {
+    var f = /^g(\d+)-(hl|tl|mh|ma|hoh|hoa|oo|ou)$/.exec(e.target.id || "");
+    if (!f) return;
+    var g = TOMORROW[+f[1]], v = parse(e.target.value);
+    g.lines = g.lines || {}; g.lines[f[2]] = isFinite(v) ? v : null;
+    try { localStorage.setItem(KEY_IMP, JSON.stringify(TOMORROW)); } catch (err) {}
+  });
+
+  $("tomorrow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-search]");
+    if (!b || !sampleFn) return;
+    var i = +b.getAttribute("data-search"), g = TOMORROW[i], out = $("g" + i + "-live");
+    b.disabled = true; out.innerHTML = "<p>Cerco gli infortuni...</p>";
+    var q = "Cerca sul web gli infortuni NBA aggiornati per la partita " + g.a + " @ " + g.h + " (" + (g.day || "22 dicembre 2026, ora americana") + "). " +
+      "Per ogni squadra elenca solo i giocatori fuori o in dubbio per questa partita, con la fonte e la data dell'aggiornamento. Massimo 8 righe, in italiano, stile telegrafico. Se non trovi dati affidabili e recenti, scrivilo chiaramente.";
+    sampleFn(q, { webSearch: true, cache: false }).then(function (r) {
+      g.live = { text: r.text, at: new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), src: (r.sources || []).slice(0, 4) };
+      saveTomorrow(); out.innerHTML = liveHtml(g);
+    }).catch(function (er) {
+      out.innerHTML = "<p>" + (er && er.code === "not_granted" ? "Permesso negato." : "Ricerca non riuscita. Controlla il report ufficiale NBA.") + "</p>";
+    }).then(function () { b.disabled = false; });
+  });
+
+  // ---------- Partite salvate ----------
+  function valid(g) { return g && TEAMS[g.a] && TEAMS[g.h] && isFinite(g.hl) && isFinite(g.tl); }
+  var state = { list: [] }, canStore = true;
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var arr = JSON.parse(raw); if (Array.isArray(arr)) state.list = arr.filter(valid); }
+  } catch (e) { canStore = false; }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(state.list)); canStore = true; } catch (e) { canStore = false; } }
+  var clearArmed = false, clearTimer = null;
+  function renderSaved() {
+    var box = $("saved");
+    if (!state.list.length) {
+      box.innerHTML = '<div class="card"><p class="t-headline">Nessuna partita salvata</p>' +
+        '<p class="t-sub t-2">Compila una partita nel calcolatore e tocca "Salva in Partite". La trovi qui con il suo gap.</p>' +
+        '<div><button class="btn btn--prominent" type="button" data-go="calcolatore">Apri il calcolatore</button></div></div>';
+      return;
+    }
+    var html = '<div class="list">';
+    state.list.forEach(function (g, i) {
+      var m = model(g.a, g.h), gM = m.margin + g.hl, gT = m.total - g.tl;
+      html += '<button type="button" class="row" data-i="' + i + '"><span class="row-text"><span class="t-headline">' + esc(g.a) + ' @ ' + esc(g.h) + '</span>' +
+        '<span class="t-sub t-2">Handicap ' + f1(gM) + ' ' + tagOf(gM) + '</span>' +
+        '<span class="t-sub t-2">Totale ' + f1(gT) + ' ' + tagOf(gT) + '</span></span><span class="chev" aria-hidden="true">\u203A</span></button>';
+    });
+    html += '</div><p class="list-footer">' + (canStore ? "Restano salvate su questo browser." : "Non riesco a salvare su questo browser: restano finché la pagina è aperta.") +
+      ' <button class="btn btn--plain" type="button" id="clear">Svuota elenco</button></p>';
+    box.innerHTML = html;
+  }
+  $("saved").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-i]");
+    if (b) {
+      var g = state.list[+b.getAttribute("data-i")];
+      if (g) {
+        $("c-away").value = g.a; $("c-home").value = g.h;
+        $("c-hl").value = String(g.hl).replace("-", "\u2212"); $("c-tl").value = g.tl;
+        ["c-hoh", "c-hoa", "c-oo", "c-ou", "c-mh", "c-ma"].forEach(function (id) { $(id).value = ""; });
+        $("c-savemsg").textContent = "";
+        go("calcolatore"); calc();
+      }
+      return;
+    }
+    var c = e.target.closest("#clear");
+    if (c) {
+      if (!clearArmed) {
+        clearArmed = true; c.textContent = "Tocca di nuovo per svuotare";
+        clearTimer = setTimeout(function () { clearArmed = false; renderSaved(); }, 4000);
+        return;
+      }
+      clearTimeout(clearTimer); clearArmed = false;
+      state.list = []; persist(); renderSaved();
+    }
+  });
+
+  // ---------- Calcolatore ----------
+  var names = Object.keys(TEAMS).sort();
+  var away = $("c-away"), home = $("c-home");
+  names.forEach(function (n) { away.add(new Option(n, n)); home.add(new Option(n, n)); });
+  away.value = "Knicks"; home.value = "Cavaliers";
+  $("c-hl").value = "\u22121.5"; $("c-tl").value = "219.5";
+  $("c-hoh").value = "1.91"; $("c-hoa").value = "1.90"; $("c-oo").value = "1.95"; $("c-ou").value = "1.86";
+  $("c-mh").value = "1.83"; $("c-ma").value = "2.00";
+
+  function calc() {
+    var a = away.value, h = home.value, out = $("c-out");
+    if (a === h) { out.innerHTML = '<div class="card" style="margin-top:var(--space-4)"><p class="t-sub">Scegli due squadre diverse.</p></div>'; return; }
+    var v = { hl: val("c-hl"), hoh: val("c-hoh"), hoa: val("c-hoa"), tl: val("c-tl"), oo: val("c-oo"), ou: val("c-ou"), mh: val("c-mh"), ma: val("c-ma") };
+    var r = analyze(a, h, v, trustPct / 100, restAdj($("c-b2ba").checked, $("c-b2bh").checked)), m = r.m;
+    var head = '<h2 class="list-header">Cosa dice il modello</h2><div class="list">' +
+      row("Margine atteso", "Dalle statistiche, casa inclusa", esc(favText(a, h, m.margin))) +
+      row("Totale atteso", "Ritmo e difesa delle due squadre", m.total.toFixed(1)) + '</div>';
+    if (!r.any) { out.innerHTML = head + '<p class="list-footer">Scrivi una linea o le due quote vincente per vedere il righello.</p>'; return; }
+    out.innerHTML = head + '<h2 class="list-header">Righello e resa, fiducia al ' + trustPct + '%</h2><div class="list">' + r.html + '</div>' +
+      '<div style="margin-top:var(--space-3)">' + verdict(r.maxGap) + '</div>' +
+      '<p class="list-footer">Curva normale con deviazione di ' + SD_MARGIN + ' punti sul margine e ' + SD_TOTAL + ' sul totale. È una stima, non una certezza.</p>';
+  }
+  $("s-calcolatore").addEventListener("input", calc);
+  $("s-calcolatore").addEventListener("change", calc);
+  $("c-save").addEventListener("click", function () {
+    var a = away.value, h = home.value, hl = val("c-hl"), tl = val("c-tl");
+    if (a === h || !isFinite(hl) || !isFinite(tl)) { $("c-savemsg").textContent = "Per salvare servono due squadre diverse, la linea dell'handicap e quella del totale."; return; }
+    state.list = state.list.filter(function (g) { return !(g.a === a && g.h === h); }).concat([{ a: a, h: h, hl: hl, tl: tl }]);
+    persist(); renderSaved();
+    $("c-savemsg").textContent = canStore ? "Salvata. La trovi in Partite." : "Salvata, ma solo finché la pagina resta aperta.";
+  });
+
+  // ---------- Fiducia: slider sincronizzato ----------
+  $("c-trust").addEventListener("input", function () {
+    trustPct = Math.round(+$("c-trust").value);
+    Array.prototype.forEach.call(document.querySelectorAll(".trustval"), function (el) { el.textContent = trustPct; });
+    TOMORROW.forEach(function (g, i) { updateCard(i); });
+    calc();
+  });
+
+  // ---------- Multipla ----------
+  function legsList() { return $("legs").value.replace(/,/g, ".").split(/\s+/).map(parseFloat).filter(function (x) { return isFinite(x) && x > 1; }); }
+  function multi() {
+    var legs = legsList();
+    var stake = val("stake"), vigIn = val("vig"), vig = (isFinite(vigIn) ? vigIn : 0) / 100;
+    var box = $("multiout");
+    if (!legs.length || !isFinite(stake)) { box.innerHTML = row("Inserisci almeno una quota e la puntata", "", "\u2014"); fm(); return; }
+    var tot = legs.reduce(function (x, y) { return x * y; }, 1);
+    var ret = Math.pow(1 - vig, legs.length);
+    var html =
+      row("Quota totale", legs.length + (legs.length === 1 ? " gamba" : " gambe"), tot.toFixed(2)) +
+      row("Vincita possibile", "Puntata " + stake.toFixed(2) + " \u20ac, bonus escluso", (stake * tot).toFixed(2) + " \u20ac") +
+      row("Probabilità implicita", "Circa 1 volta ogni " + Math.round(tot), pct(1 / tot)) +
+      row("Perdita media stimata", "Con una sola gamba sarebbe \u2212" + (vig * 100).toFixed(0) + "%", "\u2212" + ((1 - ret) * 100).toFixed(0) + "%") +
+      '<p class="sub-header">Gamba per gamba</p>';
+    var cum = 1;
+    legs.forEach(function (q, k) {
+      cum *= q;
+      html += row("Gamba " + (k + 1) + ", quota " + q.toFixed(2), "Quota fin qui " + cum.toFixed(2), "\u2212" + ((1 - Math.pow(1 - vig, k + 1)) * 100).toFixed(0) + "%");
+    });
+    if ($("mp").value.trim()) {
+      var mp = $("mp").value.replace(/,/g, ".").split(/\s+/).map(parseFloat);
+      if (mp.length !== legs.length || mp.some(function (x) { return !(x > 0 && x < 100); })) {
+        html += '<p class="msg">Scrivi una probabilità tra 0 e 100 per ogni gamba, nello stesso ordine delle quote.</p>';
+      } else {
+        var pt = mp.reduce(function (x, y) { return x * y / 100; }, 1), ev = pt * tot - 1;
+        html += '<p class="sub-header">Con le tue probabilità</p>' +
+          row("Passano tutte", "Tua stima " + pct(pt) + ", la quota ne implica " + pct(1 / tot), pct(pt)) +
+          row("Resa media per euro", ev > 0.03 ? "La tua stima batte la quota" : "La quota non paga abbastanza", (ev >= 0 ? "+" : "\u2212") + Math.abs(ev * 100).toFixed(0) + "%") +
+          '<div style="padding:var(--space-2) var(--space-4)"><p class="verdict">' + (ev > 0.03 ? "Ha senso, se le tue probabilità sono giuste." : "Non ha senso: gioca le gambe singole migliori.") + '</p></div>';
+      }
+    }
+    box.innerHTML = html;
+    fm();
+  }
+  ["legs", "stake", "vig", "mp"].forEach(function (id) { $(id).addEventListener("input", multi); });
+
+  // ---------- Schedina folle ----------
+  var KEY_FM = "nba-gap-fun-v1";
+  function lsGet(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function monthKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1); }
+  function fmState() { var s0 = lsGet(KEY_FM); if (!s0 || s0.m !== monthKey()) s0 = { m: monthKey(), spent: 0, budget: s0 && s0.budget ? s0.budget : 10 }; return s0; }
+  (function () { var s0 = fmState(); $("fm-budget").value = s0.budget; })();
+  function fm() {
+    var s0 = fmState(), bud = val("fm-budget"), stake = val("fm-stake"), legs = legsList(), box = $("fm-out");
+    if (bud >= 0) { s0.budget = bud; lsSet(KEY_FM, s0); }
+    var left = (isFinite(bud) ? bud : 0) - s0.spent;
+    var tot = legs.reduce(function (x, y) { return x * y; }, 1);
+    var html = row("Speso questo mese", "Budget " + (isFinite(bud) ? bud.toFixed(2) : "\u2014") + " \u20ac", s0.spent.toFixed(2) + " \u20ac") +
+      row("Ti restano", left > 0 ? "" : "Budget finito: stop per questo mese", Math.max(left, 0).toFixed(2) + " \u20ac");
+    if (legs.length && stake > 0) {
+      html += row("Se la prendi", "Quota " + tot.toFixed(2) + ", circa 1 volta ogni " + Math.round(tot), (stake * tot).toFixed(2) + " \u20ac");
+      if (stake > left + 0.001) html += '<p class="msg">La puntata supera quello che ti resta. Abbassala o aspetta il prossimo mese.</p>';
+    }
+    box.innerHTML = html;
+    $("fm-add").disabled = !(legs.length && stake > 0 && stake <= left + 0.001);
+  }
+  $("fm-budget").addEventListener("input", fm); $("fm-stake").addEventListener("input", fm);
+  $("fm-add").addEventListener("click", function () {
+    var s0 = fmState(), stake = val("fm-stake");
+    if (!(stake > 0)) return;
+    s0.spent = Math.round((s0.spent + stake) * 100) / 100; lsSet(KEY_FM, s0); fm();
+  });
+  $("fm-reset").addEventListener("click", function () { var s0 = fmState(); s0.spent = 0; lsSet(KEY_FM, s0); fm(); });
+
+  // ---------- Guida ----------
+  function defs(id, items, openAll) {
+    $(id).innerHTML = items.map(function (it, k) {
+      var uid = id + "-" + k, open = !!openAll;
+      return '<div class="item"><button type="button" class="row" data-acc="' + uid + '" aria-expanded="' + open + '" aria-controls="' + uid + '"><span class="t-headline">' + it[0] + '</span><span class="chev" aria-hidden="true">\u203A</span></button>' +
+        '<div class="collapsible' + (open ? " open" : "") + '" id="' + uid + '"' + (open ? "" : " inert") + '><div class="inner"><div class="def">' + it[1].map(function (p) { return '<p>' + p + '</p>'; }).join("") + '</div></div></div></div>';
+    }).join("");
+  }
+  defs("markets", [
+    ["Vincente", ["<b>Cosa guardare</b>: net rating delle due squadre, più 2.5 punti per chi gioca in casa. Dà il margine atteso, che il calcolatore trasforma in probabilità di vittoria.", "<b>Poi</b>: infortuni e riposo.", "<b>Il confronto</b>: la tua probabilità contro 1 diviso la quota, togliendo il margine del book. Con quote basse il margine pesa molto, e serve una probabilità ben sopra quella implicita."]],
+    ["Handicap", ["<b>Cosa guardare</b>: lo stesso margine atteso, ma lo confronti in punti con la linea. Il gap è la distanza fra i due.", "<b>Poi</b>: infortuni (spostano la linea di 3-8 punti), riposo, e se una squadra rischia di vincere di molto e di finire in garbage time.", "Non giocare vincente e handicap della stessa squadra nella stessa partita: dicono quasi la stessa cosa e raddoppi il rischio."]],
+    ["Totale Over / Under", ["<b>Cosa guardare</b>: pace (ritmo), ORTG e DRTG di entrambe. Il net rating qui serve poco: una squadra forte può avere un totale alto o basso.", "<b>Poi</b>: chi manca in attacco o in difesa, e quanto si è giocato nei giorni prima. Un totale molto alto o basso rispetto alla media va controllato con più attenzione.", "Il calcolatore prende la media delle due pace e somma i punti che ogni squadra farebbe contro quella difesa."]]
+  ], true);
+  defs("words", [
+    ["Linea", ["Il numero scelto dal book per rendere la partita 50 e 50. Può essere un handicap oppure il totale dei punti."]],
+    ["Handicap", ["Vantaggio di punti dato alla più debole. Se Celtics −6.5, devono vincere di almeno 7. Chi gioca contro (+6.5) vince la scommessa se perde di meno di 7 o se vince."]],
+    ["Gap", ["Quanto il mio calcolo è lontano dalla linea del book, in punti. Sotto 2: rumore. Tra 2 e 4: da guardare. Sopra 4: controlla gli infortuni."]],
+    ["Vincente", ["Scommetti solo su chi vince la partita, senza handicap. Nel basket non c'è il pareggio, quindi le due quote bastano per calcolare le probabilità."]]
+  ], false);
+  defs("stats", [
+    ["Net rating", ["Punti segnati meno punti subiti ogni 100 azioni. +8 vuol dire battere una squadra media di circa 8 punti.", "<b>Dove</b>: NBA.com/stats, Teams, Advanced, colonna NETRTG. È la tua tabella.", "<b>Uso</b>: differenza fra le due squadre più 2.5 per chi gioca in casa dà il margine atteso."]],
+    ["ORTG e DRTG", ["Punti segnati (ORTG) e subiti (DRTG) ogni 100 azioni. Stessa tabella. Servono per stimare quanti punti farà ogni squadra contro quella difesa."]],
+    ["Pace", ["Quante azioni gioca una squadra ogni 48 minuti. Stessa tabella, colonna PACE. Più azioni, più punti.", "<b>Uso</b>: media delle due pace, poi i punti di ciascuna ogni 100 azioni, sommati. Il totale lo confronti con la linea Over/Under."]],
+    ["Casa e trasferta", ["Giocare in casa vale circa 2.5 punti. È già dentro il calcolo."]]
+  ], false);
+  defs("unknown", [
+    ["Infortuni", ["Il fattore più grosso. Un titolare fuori sposta l'handicap di 3-8 punti.", "<b>Dove</b>: official.nba.com, Injury Report, aggiornato fino a circa un'ora prima. Le medie stagionali non lo sanno: i Warriors senza Curry sono un'altra squadra."]],
+    ["Riposo", ["Back-to-back vuol dire giocata ieri sera. Di solito si rende meno, soprattutto in trasferta. Lo vedi nel calendario su Sofascore o NBA.com."]]
+  ], false);
+  defs("odds", [
+    ["Quota e probabilità", ["Probabilità implicita = 1 diviso la quota. 1.90 è 52.6%. C'è value solo se la tua probabilità è più alta di quella."]],
+    ["Margine del book", ["Due quote da 1.90 sommano 105.3%, non 100%. Il 5.3% in più è il guadagno del book. Su una multipla si somma a ogni gamba."]],
+    ["Quota di chiusura", ["La quota poco prima dell'inizio, la più precisa. Annota sempre quota giocata e quota di chiusura. Se la tua è spesso più alta, stai trovando prezzi buoni. È il test più onesto."]],
+    ["Pinnacle", ["Bookmaker con margine basso e quote molto precise, usato come riferimento. Non serve scommetterci: le sue quote le vedi su OddsPortal accanto a quelle di bet365."]],
+    ["Quanto fidarsi", ["Servono almeno 100 giocate annotate prima di dire che il metodo funziona. Poche partite non dimostrano niente, nel bene e nel male."]]
+  ], false);
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-acc]");
+    if (!b) return;
+    var body = $(b.getAttribute("data-acc")), open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    body.classList.toggle("open", open); body.inert = !open;
+  });
+
+  // ---------- Strumenti ----------
+  var KEY_LOG = "nba-gap-log-v1";
+  var poAdj = 0;
+  (function () {
+    var opts = Object.keys(TEAMS).sort().map(function (t) { return "<option>" + t + "</option>"; }).join("");
+    $("po-a").innerHTML = opts; $("po-h").innerHTML = opts; $("po-h").selectedIndex = 1;
+  })();
+  function fillPick() {
+    $("po-pick").innerHTML = '<option value="">Scegli</option>' + TOMORROW.map(function (g, i) { return '<option value="' + i + '">' + esc(g.a) + " @ " + esc(g.h) + "</option>"; }).join("");
+  }
+  $("po-pick").addEventListener("change", function () {
+    var g = TOMORROW[+this.value]; if (!g) return;
+    $("po-a").value = g.a; $("po-h").value = g.h; poAdj = restAdj(g.b2bA, g.b2bH);
+    $("po-hl").value = lv(g, "hl"); $("po-tl").value = lv(g, "tl"); evalPo();
+  });
+  ["po-a", "po-h"].forEach(function (id) { $(id).addEventListener("change", function () { poAdj = 0; evalPo(); }); });
+  ["po-sa", "po-sh", "po-hl", "po-tl"].forEach(function (id) { $(id).addEventListener("input", evalPo); });
+  function evalPo() {
+    var a = $("po-a").value, h = $("po-h").value, sa = val("po-sa"), sh = val("po-sh"), hl = val("po-hl"), tl = val("po-tl");
+    var box = $("po-out"), sv = $("po-save");
+    if (a === h || !(sa >= 0) || !(sh >= 0)) { box.innerHTML = row("Scrivi i due punteggi finali", "Ospite e casa devono essere squadre diverse", "\u2014"); sv.disabled = true; return null; }
+    var m = model(a, h, poAdj), real = sh - sa, tot = sa + sh;
+    var r = { a: a, h: h, sa: sa, sh: sh, mm: +m.margin.toFixed(1), mt: +m.total.toFixed(1), hh: null, ht: null, gh: null, gt: null };
+    var html = row("Margine per " + esc(h), "Modello " + f1(m.margin) + ", reale " + f1(real), "errore " + Math.abs(real - m.margin).toFixed(1)) +
+      row("Totale punti", "Modello " + m.total.toFixed(1) + ", reale " + tot, "errore " + Math.abs(tot - m.total).toFixed(1));
+    if (isFinite(hl)) {
+      var gh = m.margin + hl, cv = real + hl; r.hl = hl; r.gh = +gh.toFixed(1);
+      if (cv !== 0 && Math.abs(gh) >= 0.05) r.hh = (gh > 0) === (cv > 0);
+      html += row("Handicap " + (hl > 0 ? "+" : "") + hl, "Il modello vedeva " + esc(gh > 0 ? h : a) + ", gap " + f1(gh), cv === 0 ? "Pari" : r.hh === null ? "\u2014" : r.hh ? "Giusto" : "Sbagliato");
+    }
+    if (isFinite(tl)) {
+      var gt = m.total - tl, dt = tot - tl; r.tl = tl; r.gt = +gt.toFixed(1);
+      if (dt !== 0 && Math.abs(gt) >= 0.05) r.ht = (gt > 0) === (dt > 0);
+      html += row("Totale " + tl, "Il modello vedeva " + (gt > 0 ? "Over" : "Under") + ", gap " + f1(gt), dt === 0 ? "Pari" : r.ht === null ? "\u2014" : r.ht ? "Giusto" : "Sbagliato");
+    }
+    box.innerHTML = html; sv.disabled = false; return r;
+  }
+  $("po-save").addEventListener("click", function () {
+    var r = evalPo(); if (!r) return;
+    var log = lsGet(KEY_LOG) || []; r.d = new Date().toLocaleDateString("it-IT", { day: "numeric", month: "short" });
+    log.push(r); lsSet(KEY_LOG, log); renderLog();
+    ["po-sa", "po-sh"].forEach(function (id) { $(id).value = ""; }); evalPo();
+  });
+  $("po-undo").addEventListener("click", function () { var log = lsGet(KEY_LOG) || []; log.pop(); lsSet(KEY_LOG, log); renderLog(); });
+  function tally(log, key, gk, min) {
+    var n = 0, k = 0;
+    log.forEach(function (x) { if (x[key] === true || x[key] === false) { if (Math.abs(x[gk]) >= min) { n++; if (x[key]) k++; } } });
+    return { n: n, k: k };
+  }
+  function tl2(t) { return t.n ? t.k + " su " + t.n + " (" + Math.round(t.k / t.n * 100) + "%)" : "nessuna"; }
+  function renderLog() {
+    var log = lsGet(KEY_LOG) || [], box = $("po-log"); $("po-undo").disabled = !log.length;
+    if (!log.length) { box.innerHTML = '<p class="def" style="padding-top:var(--space-4)">Ancora nessuna partita. Dopo ogni gara salva qui il risultato: con 30-50 partite capisci se il gap funziona davvero.</p>'; return; }
+    var h0 = tally(log, "hh", "gh", 0), h2 = tally(log, "hh", "gh", 2), t0 = tally(log, "ht", "gt", 0), t2 = tally(log, "ht", "gt", 2);
+    var html = row("Handicap giusti", "Tutte le partite con linea", tl2(h0)) + row("Handicap con gap da 2 in su", "Qui il metodo deve fare meglio", tl2(h2)) +
+      row("Totali giusti", "Tutte le partite con linea", tl2(t0)) + row("Totali con gap da 2 in su", "", tl2(t2));
+    html += '<p class="sub-header">Ultime partite</p>';
+    log.slice(-8).reverse().forEach(function (x) {
+      function w(v) { return v === true ? "giusto" : v === false ? "sbagliato" : "\u2014"; }
+      html += row(esc(x.a) + " @ " + esc(x.h), esc(x.d) + ", finale " + x.sa + "-" + x.sh, "H " + w(x.hh) + " \u00b7 T " + w(x.ht));
+    });
+    box.innerHTML = html;
+  }
+
+  // Statistiche aggiornate
+  function statsLabel() { $("stx-date").textContent = statsDate ? "Tabella del " + statsDate : "Tabella del 21 dicembre"; }
+  function stxMsg(t) { $("stx-msg").textContent = t; }
+  var stxImgs = [];
+  $("stx-img").addEventListener("click", function () { $("stx-file").click(); });
+  $("stx-file").addEventListener("change", function () {
+    stxImgs = Array.prototype.slice.call(this.files || [], 0, 3); this.value = "";
+    stxMsg(stxImgs.length ? stxImgs.length + " immagine/i pronte. Premi Aggiorna." : "");
+  });
+  function refreshAll() { renderTomorrow(); renderSaved(); calc(); evalPo(); }
+  $("stx-reset").addEventListener("click", function () {
+    Object.keys(DEFAULT_TEAMS).forEach(function (k) { TEAMS[k] = DEFAULT_TEAMS[k].slice(); });
+    try { localStorage.removeItem(KEY_STATS); } catch (e) {}
+    statsDate = ""; statsLabel(); refreshAll(); stxMsg("Tornato ai dati del 21 dicembre.");
+  });
+  $("stx-go").addEventListener("click", function () {
+    var txt = $("stx-text").value.trim().slice(0, 20000);
+    if (!sampleFn) { stxMsg("Lettura non disponibile qui."); return; }
+    if (!txt && !stxImgs.length) { stxMsg("Incolla la tabella o carica uno screenshot."); return; }
+    var btn = $("stx-go"); btn.disabled = true; stxMsg("Leggo la tabella...");
+    var q = "Questa è una tabella di statistiche avanzate NBA per squadra (rating offensivo OffRtg, difensivo DefRtg, NetRtg, Pace). Estrai tutte le 30 squadre. " +
+      "Rispondi solo con un oggetto JSON: chiave = soprannome inglese della squadra scelto tra " + Object.keys(TEAMS).join(", ") + ", valore = array di 4 numeri [OffRtg, DefRtg, NetRtg, Pace]." +
+      (txt ? "\n\nTabella:\n" + txt : "");
+    var opts = { cache: false }; if (stxImgs.length) opts.images = stxImgs;
+    sampleFn.json(q, opts).then(function (obj) {
+      var ok = {}, n = 0;
+      Object.keys(obj || {}).forEach(function (k) {
+        var v = obj[k]; if (!TEAMS[k] || !Array.isArray(v) || v.length !== 4) return;
+        v = v.map(Number); if (v.some(function (x) { return !isFinite(x); })) return;
+        if (v[0] < 95 || v[0] > 130 || v[1] < 95 || v[1] > 130 || v[3] < 88 || v[3] > 108) return;
+        v[2] = +(v[0] - v[1]).toFixed(1); ok[k] = v; n++;
+      });
+      if (n < 28) { stxMsg("Ho letto solo " + n + " squadre su 30. Controlla la tabella e riprova: non ho cambiato nulla."); return; }
+      applyStats(ok);
+      statsDate = new Date().toLocaleDateString("it-IT", { day: "numeric", month: "long" });
+      lsSet(KEY_STATS, { date: statsDate, teams: ok });
+      statsLabel(); refreshAll(); stxMsg("Aggiornate " + n + " squadre. Partite e Calcolatore sono ricalcolati.");
+      stxImgs = []; $("stx-text").value = "";
+    }).catch(function (e) {
+      stxMsg(e && e.code === "not_granted" ? "Permesso negato." : "Non sono riuscito a leggere la tabella. Riprova con un testo più pulito.");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  // ---------- Tendine ----------
+  $("filters").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-filter]"); if (!b) return;
+    filter = b.getAttribute("data-filter");
+    Array.prototype.forEach.call($("filters").children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    applyFilter();
+  });
+  $("closeall").addEventListener("click", function () {
+    Array.prototype.forEach.call($("tomorrow").querySelectorAll('.gamehead[aria-expanded="true"]'), function (b) { b.click(); });
+  });
+  function foldSections() {
+    var KEY_SEC = "nba-gap-sections-v1", saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY_SEC) || "{}") || {}; } catch (e) {}
+    var CLOSED = { domani: ["Il tuo bankroll", "Le tue partite"], guida: ["Parole base", "Statistiche di squadra", "Cosa il modello non sa", "Quote"], strumenti: ["Statistiche delle squadre"] };
+    function wrap(panel, id, title, nodes, anchor, closed) {
+      var d = document.createElement("details"), sm = document.createElement("summary"), body = document.createElement("div");
+      var key = panel + ":" + id;
+      d.className = "sec"; body.className = "sec-body"; sm.innerHTML = "<span>" + title + "</span>";
+      d.open = saved[key] === undefined ? !closed : !!saved[key];
+      anchor.parentNode.insertBefore(d, anchor);
+      nodes.forEach(function (n) { body.appendChild(n); });
+      d.appendChild(sm); d.appendChild(body);
+      d.addEventListener("toggle", function () { saved[key] = d.open; try { localStorage.setItem(KEY_SEC, JSON.stringify(saved)); } catch (e) {} });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".panel"), function (panel) {
+      var pid = panel.id.slice(2);
+      Array.prototype.slice.call(panel.children).filter(function (n) { return n.classList.contains("list-header"); }).forEach(function (h) {
+        var nodes = [], n = h.nextElementSibling;
+        while (n && !n.classList.contains("list-header") && !n.classList.contains("stack") && n.id !== "c-out" && !(nodes.length && n.classList.contains("card"))) { nodes.push(n); n = n.nextElementSibling; }
+        var title = h.innerHTML, plain = h.textContent.split(":")[0].trim();
+        var closed = (CLOSED[pid] || []).indexOf(plain) >= 0;
+        if (plain === "Il tuo bankroll") closed = bank > 0;
+        wrap(pid, plain, title, nodes, h, closed);
+        h.remove();
+      });
+    });
+    var warn = document.querySelector('[data-od-id="avviso"]');
+    if (warn) { var t = warn.querySelector(".t-headline"); var label = t.textContent; t.remove(); wrap("domani", "avviso", label, [warn], warn, true); }
+  }
+
+  // ---------- Navigazione ----------
+  var IDS = ["domani", "calcolatore", "multipla", "strumenti", "guida"];
+  function go(id) {
+    if (IDS.indexOf(id) < 0) id = "domani";
+    IDS.forEach(function (x) { $("s-" + x).hidden = x !== id; });
+    Array.prototype.forEach.call(document.querySelectorAll(".tab[data-go], .sidebar-item[data-go]"), function (b) {
+      if (b.getAttribute("data-go") === id) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    try { history.replaceState(null, "", "#" + id); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-go]");
+    if (b) go(b.getAttribute("data-go"));
+  });
+  window.addEventListener("hashchange", function () { go(location.hash.slice(1)); });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".bank"), function (el) {
+    if (bank > 0) el.value = bank;
+    el.addEventListener("input", function () {
+      bank = parse(el.value);
+      try { if (bank > 0) localStorage.setItem(KEY_BANK, bank); else localStorage.removeItem(KEY_BANK); } catch (e) {}
+      Array.prototype.forEach.call(document.querySelectorAll(".bank"), function (o) { if (o !== el) o.value = el.value; });
+      TOMORROW.forEach(function (g, i) { updateCard(i); }); calc();
+    });
+  });
+  ["c-b2ba", "c-b2bh"].forEach(function (id) { $(id).addEventListener("change", calc); });
+  renderTomorrow(); renderSaved(); calc(); multi(); evalPo(); renderLog(); statsLabel(); foldSections();
+  var start = location.hash.slice(1);
+  if (IDS.indexOf(start) > 0) go(start);
+})();
+</script>
+
+</body></html>
